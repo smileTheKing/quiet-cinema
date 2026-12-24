@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Quiet Cinema Installer</title>
+    <style>
+        :root {
+            --bg-window: #F5F5F7;
+            --bg-card: #FFFFFF;
+            --bg-subtle: #F2F2F5;
+            --bg-hover: #F7F7FA;
+            --border-hairline: rgba(0, 0, 0, 0.08);
+            --border-strong: rgba(0, 0, 0, 0.14);
+            --ink-primary: #1D1D1F;
+            --ink-secondary: #515154;
+            --ink-muted: #86868B;
+            --accent: #0071E3;
+            --accent-hover: #0077ED;
+            --accent-soft: rgba(0, 113, 227, 0.1);
+            --ok: #248A3D;
+            --ok-soft: rgba(36, 138, 61, 0.11);
+            --warn: #B25000;
+            --warn-soft: rgba(178, 80, 0, 0.1);
+            --err: #D70015;
+            --err-soft: rgba(215, 0, 21, 0.08);
+            --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.03);
+            --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+            --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+            --font-mono: 'SF Mono', 'Menlo', ui-monospace, monospace;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            background: var(--bg-window);
+            color: var(--ink-primary);
+            font-family: var(--font-ui);
+            font-size: 13.5px;
+            line-height: 1.48;
+            -webkit-font-smoothing: antialiased;
+            overflow: hidden;
+        }
+
+        .app-frame {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* macOS native draggable titlebar */
+        .titlebar {
+            height: 44px;
+            flex-shrink: 0;
+            -webkit-app-region: drag;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            user-select: none;
+        }
+
+        .progress-dots {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            -webkit-app-region: no-drag;
+        }
+
+        .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.14);
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            transition: background 180ms ease, transform 180ms ease, width 180ms ease;
+        }
+
+        .dot.is-active {
+            width: 20px;
+            border-radius: 999px;
+            background: var(--accent);
+        }
+
+        .dot.is-done {
+            background: rgba(0, 113, 227, 0.45);
+        }
+
+        /* Main scrollable body */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 44px 24px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .step-view {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 560px;
+            margin: auto;
+            gap: 20px;
+        }
+
+        .step-view.is-visible {
+            display: flex;
+        }
+
+        /* Hero Header (Setup Assistant Style) */
+        .hero {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hero-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            background: linear-gradient(180deg, #FFFFFF 0%, #EFEFF3 100%);
+            border: 1px solid var(--border-hairline);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+            display: grid;
+            place-items: center;
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+
+        .hero-icon.is-success {
+            background: var(--ok-soft);
+            border-color: rgba(36, 138, 61, 0.22);
+            color: var(--ok);
+        }
+
+        .hero h1 {
+            margin: 0;
+            font-family: var(--font-display);
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: -0.025em;
+            color: var(--ink-primary);
+        }
+
+        .hero p {
+            margin: 0;
+            font-size: 14px;
+            color: var(--ink-secondary);
+            max-width: 44ch;
+        }
+
+        /* Grouped Inset Card (macOS Settings / Setup Assistant style) */
+        .inset-card {
+            width: 100%;
+            background: var(--bg-card);
+            border: 1px solid var(--border-hairline);
+            border-radius: 14px;
+            box-shadow: var(--shadow-card);
+            overflow: hidden;
+        }
+
+        .inset-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 13px 16px;
+            border-bottom: 1px solid var(--border-hairline);
+        }
+
+        .inset-row:last-child {
+            border-bottom: none;
+        }
+
+        /* Step 1 IP Strip */
+        .ip-row {
+            background: linear-gradient(180deg, #FAFCFF 0%, #F4F8FF 100%);
+            padding: 15px 18px;
+        }
+
+        .ip-label {
+            font-size: 11.5px;
+            font-weight: 500;
+            color: var(--ink-muted);
+        }
+
+        .ip-value {
+            font-family: var(--font-mono);
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--ink-primary);
+            letter-spacing: 0.01em;
+            margin-top: 1px;
+        }
+
+        .step-bullet {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--bg-subtle);
+            color: var(--ink-secondary);
+            font-size: 11.5px;
+            font-weight: 600;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .row-text {
+            flex: 1;
+            font-size: 13.5px;
+            color: var(--ink-secondary);
+        }
+
+        .row-text strong {
+            color: var(--ink-primary);
+            font-weight: 600;
+        }
+
+        /* Step 2 TV List */
+        .tv-row {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 16px;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid var(--border-hairline);
+            cursor: pointer;
+            text-align: left;
+            transition: background 120ms ease;
+        }
+
+        .tv-row:last-child { border-bottom: none; }
+        .tv-row:hover { background: var(--bg-hover); }
+        .tv-row.is-selected { background: rgba(0, 113, 227, 0.05); }
+
+        .tv-row-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .tv-radio {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 1.5px solid rgba(0, 0, 0, 0.22);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            transition: border-color 140ms ease, background 140ms ease;
+        }
+
+        .tv-row.is-selected .tv-radio {
+            border-color: var(--accent);
+            background: var(--accent);
+        }
+
+        .tv-row.is-selected .tv-radio::after {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #FFFFFF;
+        }
+
+        .tv-title {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--ink-primary);
+        }
+
+        .tv-meta {
+            font-size: 12px;
+            color: var(--ink-muted);
+            font-family: var(--font-mono);
+            margin-top: 1px;
+        }
+
+        .pill {
+            font-size: 11.5px;
+            font-weight: 500;
+            padding: 3px 9px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .pill.ok { color: var(--ok); background: var(--ok-soft); }
+        .pill.warn { color: var(--warn); background: var(--warn-soft); }
+        .pill.muted { color: var(--ink-muted); background: var(--bg-subtle); }
+
+        .toolbar-row {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 12.5px;
+            color: var(--ink-muted);
+        }
+
+        .link-btn {
+            background: none;
+            border: none;
+            padding: 0;
+            color: var(--accent);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .link-btn:hover { text-decoration: underline; }
+        .link-btn:disabled { opacity: 0.45; cursor: not-allowed; text-decoration: none; }
+
+        .manual-bar {
+            width: 100%;
+            display: none;
+            gap: 8px;
+        }
+
+        .manual-bar.is-open { display: flex; }
+
+        .input {
+            flex: 1;
+            padding: 8px 12px;
+            border-radius: 9px;
+            border: 1px solid var(--border-strong);
+            background: #FFFFFF;
+            color: var(--ink-primary);
+            font-size: 13.5px;
+        }
+
+        .input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+
+        /* Step 3 & 4 */
+        .center-card {
+            width: 100%;
+            background: var(--bg-card);
+            border: 1px solid var(--border-hairline);
+            border-radius: 14px;
+            box-shadow: var(--shadow-card);
+            padding: 22px 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 14px;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent);
+            border-radius: 999px;
+            transition: width 320ms ease;
+        }
+
+        .progress-fill.is-done {
+            background: var(--ok);
+        }
+
+        .error-banner {
+            width: 100%;
+            display: none;
+            padding: 11px 14px;
+            border-radius: 10px;
+            background: var(--err-soft);
+            border: 1px solid rgba(215, 0, 21, 0.18);
+            color: var(--err);
+            font-size: 12.5px;
+            text-align: left;
+        }
+
+        .error-banner.is-visible { display: block; }
+
+        .tip-box {
+            width: 100%;
+            display: none;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: var(--ok-soft);
+            border: 1px solid rgba(36, 138, 61, 0.2);
+            color: #165B28;
+            font-size: 13px;
+            text-align: left;
+            line-height: 1.5;
+        }
+
+        .tip-box.is-visible { display: block; }
+
+        /* Anchored macOS Footer Bar */
+        .footer-bar {
+            flex-shrink: 0;
+            padding: 14px 28px;
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(12px);
+            border-top: 1px solid var(--border-hairline);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .footer-meta {
+            font-size: 12px;
+            color: var(--ink-muted);
+        }
+
+        .footer-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* macOS Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 7px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border-strong);
+            background: #FFFFFF;
+            color: var(--ink-primary);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+            transition: background 120ms ease, border-color 120ms ease, opacity 120ms ease;
+        }
+
+        .btn:hover:not(:disabled) { background: #F9F9FB; }
+        .btn:active:not(:disabled) { background: #EFEFF3; }
+        .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+        .btn-primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #FFFFFF;
+            box-shadow: 0 1px 2px rgba(0, 113, 227, 0.25);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        .btn-sm {
+            padding: 5px 12px;
+            font-size: 12.5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-frame">
+        <header class="titlebar">
+            <nav class="progress-dots" aria-label="Setup progress">
+                <button class="dot is-active" data-step="1" title="Prepare TV"></button>
+                <button class="dot" data-step="2" title="Choose TV"></button>
+                <button class="dot" data-step="3" title="Samsung Sign-In"></button>
+                <button class="dot" data-step="4" title="Install"></button>
+            </nav>
+        </header>
+
+        <main class="content">
+            <!-- Step 1: Prepare TV -->
+            <section class="step-view is-visible" data-panel="1">
+                <div class="hero">
+                    <img src="../build/icon.png" alt="Quiet Cinema" width="76" height="76" style="display:block;margin-bottom:2px;" />
+                    <h1>Set Up Quiet Cinema</h1>
+                    <p>Turn on Developer Mode on your Samsung TV once so this Mac can install Quiet Cinema over Wi-Fi.</p>
+                </div>
+
+                <div class="inset-card">
+                    <div class="inset-row ip-row">
+                        <div>
+                            <div class="ip-label">Your Computer's Wi-Fi IP</div>
+                            <div class="ip-value" id="host-ip">Checking…</div>
+                        </div>
+                        <button class="btn btn-sm" id="copy-ip-btn">Copy IP</button>
+                    </div>
+                    <div class="inset-row">
+                        <span class="step-bullet">1</span>
+                        <span class="row-text">Open <strong>Apps</strong> on your Samsung TV.</span>
+                    </div>
+                    <div class="inset-row">
+                        <span class="step-bullet">2</span>
+                        <span class="row-text">Type <strong>1 2 3 4 5</strong> on your remote (press the <strong>123</strong> button on a Smart Remote).</span>
+                    </div>
+                    <div class="inset-row">
+                        <span class="step-bullet">3</span>
+                        <span class="row-text">Turn <strong>Developer Mode ON</strong>, enter the IP above, and press <strong>OK</strong>.</span>
+                    </div>
+                    <div class="inset-row">
+                        <span class="step-bullet">4</span>
+                        <span class="row-text"><strong>Restart your TV:</strong> hold Power for ~4 seconds until the Samsung logo appears.</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Step 2: Choose TV -->
+            <section class="step-view" data-panel="2">
+                <div class="hero">
+                    <div class="hero-icon" aria-hidden="true">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                            <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                            <circle cx="12" cy="20" r="1"></circle>
+                        </svg>
+                    </div>
+                    <h1>Choose Your TV</h1>
+                    <p>Select the Samsung TV you want to install Quiet Cinema on.</p>
+                </div>
+
+                <div class="inset-card" id="tv-list">
+                    <div class="inset-row" style="justify-content:center;color:var(--ink-muted);padding:24px;">
+                        Scanning your home Wi-Fi…
+                    </div>
+                </div>
+
+                <div class="toolbar-row">
+                    <button class="link-btn" id="toggle-manual-btn">Enter TV IP manually…</button>
+                    <button class="link-btn" id="rescan-btn">Scan Again</button>
+                </div>
+
+                <div class="manual-bar" id="manual-bar">
+                    <input class="input" id="manual-ip-input" placeholder="e.g. 10.0.0.20" />
+                    <button class="btn" id="manual-add-btn">Add TV</button>
+                </div>
+
+                <div class="error-banner" id="step2-error"></div>
+            </section>
+
+            <!-- Step 3: Samsung Account -->
+            <section class="step-view" data-panel="3">
+                <div class="hero">
+                    <div class="hero-icon" aria-hidden="true">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                            <path d="m9 12 2 2 4-4"></path>
+                        </svg>
+                    </div>
+                    <h1>Verify with Samsung</h1>
+                    <p>Samsung requires a free Samsung Account signature once per TV before installing custom apps.</p>
+                </div>
+
+                <div class="center-card">
+                    <div id="verify-status-text" style="font-weight:600;font-size:15px;">Ready to verify your TV</div>
+                    <div style="font-size:13px;color:var(--ink-muted);max-width:42ch;">
+                        You'll sign in directly on Samsung's official login page. Quiet Cinema never sees your password.
+                    </div>
+                    <button class="btn btn-primary" id="samsung-signin-btn">Sign in with Samsung</button>
+                </div>
+
+                <div class="error-banner" id="step3-error"></div>
+            </section>
+
+            <!-- Step 4: Install -->
+            <section class="step-view" data-panel="4">
+                <div class="hero">
+                    <div class="hero-icon" id="install-hero-icon" aria-hidden="true">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                    </div>
+                    <h1 id="install-title">Install Quiet Cinema</h1>
+                    <p id="install-subtitle">Click Install to send Quiet Cinema to your Samsung TV.</p>
+                </div>
+
+                <div class="center-card">
+                    <div id="progress-status" style="font-weight:500;color:var(--ink-primary);">Ready to install</div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                </div>
+
+                <div class="tip-box" id="success-card">
+                    <strong>Quiet Cinema is live on your TV!</strong><br />
+                    To pin it to your Samsung Home bar: open <strong>Apps</strong> on your TV, highlight <strong>Quiet Cinema</strong>, hold <strong>Select</strong>, and choose <strong>Add to Home</strong>.
+                </div>
+
+                <div class="error-banner" id="step4-error"></div>
+            </section>
+        </main>
+
+        <footer class="footer-bar">
+            <div class="footer-meta" id="footer-meta">Quiet Cinema</div>
+            <div class="footer-actions">
+                <button class="btn" id="back-btn" style="display:none;">Back</button>
+                <button class="btn btn-primary" id="primary-btn">Continue</button>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        'use strict';
+
+        const state = {
+            step: 1,
+            bootstrap: null,
+            devices: [],
+            selectedIp: '',
+            selectedDuid: '',
+            busy: false,
+            installed: false
+        };
+
+        const STAGE_PERCENT = { connect: 20, sign: 45, push: 72, install: 88, launch: 96, done: 100 };
+
+        const el = {
+            hostIp: document.getElementById('host-ip'),
+            copyIpBtn: document.getElementById('copy-ip-btn'),
+            tvList: document.getElementById('tv-list'),
+            toggleManualBtn: document.getElementById('toggle-manual-btn'),
+            manualBar: document.getElementById('manual-bar'),
+            manualIpInput: document.getElementById('manual-ip-input'),
+            manualAddBtn: document.getElementById('manual-add-btn'),
+            rescanBtn: document.getElementById('rescan-btn'),
+            verifyStatusText: document.getElementById('verify-status-text'),
+            samsungSigninBtn: document.getElementById('samsung-signin-btn'),
+            installHeroIcon: document.getElementById('install-hero-icon'),
+            installTitle: document.getElementById('install-title'),
+            installSubtitle: document.getElementById('install-subtitle'),
+            progressStatus: document.getElementById('progress-status'),
+            progressFill: document.getElementById('progress-fill'),
+            successCard: document.getElementById('success-card'),
+            footerMeta: document.getElementById('footer-meta'),
+            backBtn: document.getElementById('back-btn'),
+            primaryBtn: document.getElementById('primary-btn')
+        };
+
+        function getSelectedDevice() {
+            return state.devices.find((d) => d.ip === state.selectedIp) || null;
+        }
+
+        function showError(id, msg) {
+            const box = document.getElementById(id);
+            if (!box) return;
+            box.textContent = msg || '';
+            box.classList.toggle('is-visible', Boolean(msg));
+        }
+
+        function syncFooter() {
+            const dev = getSelectedDevice();
+            el.backBtn.style.display = state.step > 1 ? 'inline-flex' : 'none';
+            el.backBtn.disabled = state.busy;
+
+            if (state.step === 1) {
+                el.primaryBtn.textContent = 'Find My TV';
+                el.primaryBtn.disabled = state.busy;
+            } else if (state.step === 2) {
+                el.primaryBtn.textContent = state.busy ? 'Connecting…' : 'Continue';
+                el.primaryBtn.disabled = state.busy || !state.selectedIp;
+            } else if (state.step === 3) {
+                el.primaryBtn.textContent = 'Continue';
+                el.primaryBtn.disabled = state.busy || !(dev && dev.certCoversDuid);
+            } else if (state.step === 4) {
+                el.primaryBtn.textContent = state.busy
+                    ? 'Installing…'
+                    : (state.installed ? 'Install Again' : 'Install Quiet Cinema');
+                el.primaryBtn.disabled = state.busy || !state.selectedIp;
+            }
+        }
+
+        function setStep(num) {
+            state.step = num;
+            document.querySelectorAll('.dot').forEach((d) => {
+                const n = Number(d.dataset.step);
+                d.classList.toggle('is-active', n === num);
+                d.classList.toggle('is-done', n < num);
+            });
+            document.querySelectorAll('.step-view').forEach((v) => {
+                v.classList.toggle('is-visible', Number(v.dataset.panel) === num);
+            });
+            if (num === 3) refreshStep3();
+            if (num === 4) refreshStep4();
+            syncFooter();
+        }
+
+        function renderDevices() {
+            if (!state.devices.length) {
+                el.tvList.innerHTML = '<div class="inset-row" style="justify-content:center;color:var(--ink-muted);padding:24px;">No Samsung TVs found. Make sure your TV is on the same Wi-Fi, then click Scan Again.</div>';
+                syncFooter();
+                return;
+            }
+            el.tvList.innerHTML = '';
+            for (const dev of state.devices) {
+                const row = document.createElement('button');
+                row.className = `tv-row${dev.ip === state.selectedIp ? ' is-selected' : ''}`;
+                const pillCls = dev.readiness === 'ready' ? 'ok' : (dev.readiness === 'offline' ? 'muted' : 'warn');
+                const pillText = dev.readiness === 'ready'
+                    ? 'Ready'
+                    : dev.readiness === 'dev_off'
+                        ? 'Dev Mode Off'
+                        : dev.readiness === 'ip_mismatch'
+                            ? `IP: ${dev.developerIP}`
+                            : 'Standby';
+                row.innerHTML = `
+                    <div class="tv-row-left">
+                        <span class="tv-radio"></span>
+                        <div>
+                            <div class="tv-title">${dev.alias}</div>
+                            <div class="tv-meta">${dev.ip}${dev.modelName ? ` · ${dev.modelName}` : ''}</div>
+                        </div>
+                    </div>
+                    <span class="pill ${pillCls}">${pillText}</span>
+                `;
+                row.addEventListener('click', () => {
+                    state.selectedIp = dev.ip;
+                    state.selectedDuid = dev.duid || '';
+                    showError('step2-error', '');
+                    renderDevices();
+                });
+                el.tvList.appendChild(row);
+            }
+            syncFooter();
+        }
+
+        function refreshStep3() {
+            const dev = getSelectedDevice();
+            const covered = Boolean(dev && dev.certCoversDuid);
+            if (covered) {
+                el.verifyStatusText.textContent = `Verified for ${dev.alias}`;
+                el.samsungSigninBtn.textContent = 'Re-verify with Samsung';
+            } else {
+                el.verifyStatusText.textContent = `Sign in once to authorize ${dev ? dev.alias : 'your TV'}`;
+                el.samsungSigninBtn.textContent = 'Sign in with Samsung';
+            }
+            syncFooter();
+        }
+
+        function refreshStep4() {
+            const dev = getSelectedDevice();
+            state.installed = false;
+            el.installTitle.textContent = dev ? `Install on ${dev.alias}` : 'Install Quiet Cinema';
+            el.installSubtitle.textContent = 'Everything is ready. Click Install Quiet Cinema below.';
+            el.installHeroIcon.classList.remove('is-success');
+            el.progressFill.classList.remove('is-done');
+            el.progressFill.style.width = '0%';
+            el.progressStatus.textContent = 'Ready to install';
+            el.successCard.classList.remove('is-visible');
+            showError('step4-error', '');
+            syncFooter();
+        }
+
+        async function scanTvs() {
+            showError('step2-error', '');
+            el.rescanBtn.disabled = true;
+            el.rescanBtn.textContent = 'Scanning…';
+            try {
+                const res = await window.quietCinema.scanTvs();
+                state.devices = res.devices || [];
+                if (res.ok === false) {
+                    showError('step2-error', res.error || 'Could not scan Wi-Fi.');
+                }
+                if (!state.selectedIp && state.devices.length > 0) {
+                    const firstReady = state.devices.find((d) => d.readiness === 'ready');
+                    state.selectedIp = (firstReady || state.devices[0]).ip;
+                }
+                renderDevices();
+            } catch (err) {
+                showError('step2-error', err.message);
+            } finally {
+                el.rescanBtn.disabled = false;
+                el.rescanBtn.textContent = 'Scan Again';
+            }
+        }
+
+        async function handlePrimaryAction() {
+            if (state.step === 1) {
+                setStep(2);
+                scanTvs();
+                return;
+            }
+            if (state.step === 2) {
+                if (!state.selectedIp) return;
+                showError('step2-error', '');
+                state.busy = true;
+                syncFooter();
+                try {
+                    const res = await window.quietCinema.inspectTv(state.selectedIp);
+                    state.devices = res.devices || state.devices;
+                    if (!res.ok) {
+                        showError('step2-error', res.error || 'Could not connect to your TV.');
+                        renderDevices();
+                        return;
+                    }
+                    state.selectedDuid = (res.info && res.info.duid) || '';
+                    const dev = getSelectedDevice();
+                    setStep(dev && dev.certCoversDuid ? 4 : 3);
+                } catch (err) {
+                    showError('step2-error', err.message);
+                } finally {
+                    state.busy = false;
+                    syncFooter();
+                }
+                return;
+            }
+            if (state.step === 3) {
+                setStep(4);
+                return;
+            }
+            if (state.step === 4) {
+                if (!state.selectedIp) return;
+                showError('step4-error', '');
+                el.successCard.classList.remove('is-visible');
+                el.progressFill.classList.remove('is-done');
+                state.busy = true;
+                syncFooter();
+                try {
+                    const res = await window.quietCinema.installTv(state.selectedIp);
+                    state.devices = res.devices || state.devices;
+                    if (!res.ok) {
+                        showError('step4-error', res.error || 'Installation failed.');
+                        el.progressStatus.textContent = 'Installation failed';
+                        return;
+                    }
+                    state.installed = true;
+                    el.progressFill.style.width = '100%';
+                    el.progressFill.classList.add('is-done');
+                    el.installHeroIcon.classList.add('is-success');
+                    el.installTitle.textContent = 'Installation Complete';
+                    el.installSubtitle.textContent = `Quiet Cinema v${res.result.version} is now running on your TV.`;
+                    el.progressStatus.textContent = 'Done';
+                    el.successCard.classList.add('is-visible');
+                } catch (err) {
+                    showError('step4-error', err.message);
+                } finally {
+                    state.busy = false;
+                    syncFooter();
+                }
+            }
+        }
+
+        // Event wiring
+        document.querySelectorAll('.dot').forEach((d) => {
+            d.addEventListener('click', () => {
+                if (!state.busy) setStep(Number(d.dataset.step));
+            });
+        });
+
+        el.backBtn.addEventListener('click', () => {
+            if (state.step > 1 && !state.busy) setStep(state.step - 1);
+        });
+        el.primaryBtn.addEventListener('click', handlePrimaryAction);
+
+        el.copyIpBtn.addEventListener('click', async () => {
+            const ip = state.bootstrap && state.bootstrap.primaryHostIp;
+            if (!ip) return;
+            await navigator.clipboard.writeText(ip).catch(() => {});
+            el.copyIpBtn.textContent = 'Copied';
+            setTimeout(() => { el.copyIpBtn.textContent = 'Copy IP'; }, 1500);
+        });
+
+        el.toggleManualBtn.addEventListener('click', () => {
+            el.manualBar.classList.toggle('is-open');
+            if (el.manualBar.classList.contains('is-open')) el.manualIpInput.focus();
+        });
+        el.rescanBtn.addEventListener('click', scanTvs);
+
+        el.manualAddBtn.addEventListener('click', async () => {
+            const ip = el.manualIpInput.value.trim();
+            if (!ip) return;
+            showError('step2-error', '');
+            try {
+                const res = await window.quietCinema.addManualTv(ip, ip);
+                state.devices = res.devices || [];
+                if (res.ok === false) {
+                    showError('step2-error', res.error || 'Could not add TV.');
+                    return;
+                }
+                state.selectedIp = ip;
+                el.manualIpInput.value = '';
+                el.manualBar.classList.remove('is-open');
+                renderDevices();
+            } catch (err) {
+                showError('step2-error', err.message);
+            }
+        });
+
+        el.samsungSigninBtn.addEventListener('click', async () => {
+            showError('step3-error', '');
+            state.busy = true;
+            el.samsungSigninBtn.disabled = true;
+            el.samsungSigninBtn.textContent = 'Waiting for Samsung…';
+            syncFooter();
+            try {
+                const duids = state.selectedDuid ? [state.selectedDuid] : [];
+                const res = await window.quietCinema.signInSamsung(duids);
+                state.devices = res.devices || state.devices;
+                if (res.ok === false) {
+                    showError('step3-error', res.error || 'Samsung sign-in failed.');
+                    return;
+                }
+                refreshStep3();
+                setStep(4);
+            } catch (err) {
+                showError('step3-error', err.message);
+            } finally {
+                state.busy = false;
+                el.samsungSigninBtn.disabled = false;
+                refreshStep3();
+            }
+        });
+
+        // Boot
+        if (window.quietCinema) {
+            window.quietCinema.onProgress((p) => {
+                if (p.stage && STAGE_PERCENT[p.stage]) {
+                    el.progressFill.style.width = `${STAGE_PERCENT[p.stage]}%`;
+                }
+                if (p.message) el.progressStatus.textContent = p.message;
+            });
+
+            window.quietCinema.getBootstrap().then((data) => {
+                state.bootstrap = data;
+                state.devices = data.devices || [];
+                el.hostIp.textContent = data.primaryHostIp || 'Connect to Wi-Fi';
+                el.footerMeta.textContent = `Quiet Cinema v${data.appVersion}`;
+            });
+        }
+    </script>
+</body>
+</html>

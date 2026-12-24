@@ -1,0 +1,56 @@
+{
+  "name": "quiet-cinema-installer",
+  "productName": "Quiet Cinema Installer",
+  "version": "2.0.3",
+  "description": "One-click installer for Quiet Cinema on Samsung Tizen Smart TVs — no Tizen Studio or coding required.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "prepare-assets": "node ../scripts/package-wgt.js && node -e \"const fs=require('fs'),p=require('path'); fs.mkdirSync('assets',{recursive:true}); for(const f of fs.readdirSync('../dist')) fs.copyFileSync(p.join('../dist',f), p.join('assets',f));\"",
+    "build:mac": "npm run prepare-assets && electron-builder --mac",
+    "build:win": "npm run prepare-assets && electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "app.quietcinema.installer",
+    "productName": "Quiet Cinema Installer",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**/*",
+      "renderer/**/*",
+      "build/icon.png"
+    ],
+    "extraResources": [
+      {
+        "from": "assets",
+        "to": "assets",
+        "filter": ["**/*"]
+      },
+      {
+        "from": "bin",
+        "to": "bin",
+        "filter": ["**/*"]
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.utilities",
+      "icon": "build/icon.icns",
+      "target": ["dmg", "zip"]
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": ["nsis"]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    }
+  }
+}

@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Quiet Cinema — Home TV Manager</title>
+    <style>
+        :root {
+            --bg-stage: #0A0C0F;
+            --bg-panel: #12161D;
+            --bg-elevated: #191F29;
+            --bg-hover: #212936;
+            --bg-input: #0E1218;
+            --border-subtle: rgba(255, 255, 255, 0.075);
+            --border-strong: rgba(255, 255, 255, 0.14);
+            --ink-primary: #F3F5F8;
+            --ink-secondary: #B7C0CE;
+            --ink-muted: #7F8C9E;
+            --accent: #E8C589;
+            --accent-ink: #120E08;
+            --accent-soft: rgba(232, 197, 137, 0.14);
+            --accent-border: rgba(232, 197, 137, 0.34);
+            --ok: #4DC77D;
+            --ok-soft: rgba(77, 199, 125, 0.14);
+            --warn: #E8A84C;
+            --warn-soft: rgba(232, 168, 76, 0.14);
+            --err: #E25B5B;
+            --err-soft: rgba(226, 91, 91, 0.14);
+            --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+            --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+            --font-mono: 'SF Mono', 'Menlo', ui-monospace, monospace;
+            --radius-lg: 18px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            background:
+                radial-gradient(900px 420px at 18% -10%, rgba(232, 197, 137, 0.065), transparent 60%),
+                radial-gradient(700px 380px at 85% 0%, rgba(108, 146, 212, 0.06), transparent 58%),
+                var(--bg-stage);
+            color: var(--ink-primary);
+            font-family: var(--font-ui);
+            font-size: 14px;
+            line-height: 1.45;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        button, input, select {
+            font: inherit;
+            color: inherit;
+        }
+
+        button:focus-visible, input:focus-visible, select:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .app-shell {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 24px 24px 48px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Top Control Bar */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            padding: 16px 20px;
+            border-radius: var(--radius-lg);
+            background: rgba(18, 22, 29, 0.88);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand-mark {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: linear-gradient(145deg, rgba(232, 197, 137, 0.22), rgba(232, 197, 137, 0.06));
+            border: 1px solid var(--accent-border);
+            display: grid;
+            place-items: center;
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-family: var(--font-display);
+            font-size: 19px;
+            font-weight: 600;
+            letter-spacing: -0.025em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .version-pill {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--accent);
+            background: var(--accent-soft);
+            border: 1px solid var(--accent-border);
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+
+        .brand-sub {
+            font-size: 12.5px;
+            color: var(--ink-muted);
+            margin-top: 1px;
+        }
+
+        .host-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 12px;
+            border-radius: 999px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            color: var(--ink-secondary);
+            font-size: 12.5px;
+            cursor: pointer;
+            transition: border-color 160ms ease, background 160ms ease;
+        }
+
+        .host-chip:hover {
+            border-color: var(--border-strong);
+            background: var(--bg-hover);
+        }
+
+        .host-chip code {
+            font-family: var(--font-mono);
+            color: var(--ink-primary);
+            font-weight: 600;
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-elevated);
+            color: var(--ink-primary);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 140ms ease, border-color 140ms ease, transform 100ms ease, opacity 140ms ease;
+            white-space: nowrap;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: var(--bg-hover);
+            border-color: rgba(255, 255, 255, 0.22);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-ink);
+            font-weight: 600;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #f0d098;
+            border-color: #f0d098;
+        }
+
+        .btn-subtle {
+            background: transparent;
+            border-color: var(--border-subtle);
+            color: var(--ink-secondary);
+        }
+
+        .btn-subtle:hover:not(:disabled) {
+            background: var(--bg-elevated);
+            color: var(--ink-primary);
+        }
+
+        .btn-danger {
+            background: transparent;
+            border-color: rgba(226, 91, 91, 0.28);
+            color: #F08B8B;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: var(--err-soft);
+            border-color: rgba(226, 91, 91, 0.55);
+            color: #FFB4B4;
+        }
+
+        .btn-sm {
+            padding: 6px 11px;
+            font-size: 12.5px;
+            border-radius: 8px;
+        }
+
+        /* Main Grid */
+        .workspace-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.95fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        @media (max-width: 980px) {
+            .workspace-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .panel-title {
+            font-family: var(--font-display);
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: -0.015em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .count-badge {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--ink-muted);
+            background: var(--bg-elevated);
+            padding: 2px 7px;
+            border-radius: 999px;
+            border: 1px solid var(--border-subtle);
+        }
+
+        /* Add TV Drawer */
+        .add-tv-bar {
+            display: none;
+            padding: 16px 20px;
+            background: rgba(25, 31, 41, 0.6);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .add-tv-bar.is-open {
+            display: block;
+        }
+
+        .add-tv-form {
+            display: grid;
+            grid-template-columns: 1.1fr 1fr 1fr auto;
+            gap: 10px;
+            align-items: end;
+        }
+
+        @media (max-width: 720px) {
+            .add-tv-form {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .field label {
+            font-size: 11.5px;
+            color: var(--ink-muted);
+            font-weight: 500;
+        }
+
+        .input, .select {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-strong);
+            background: var(--bg-input);
+            color: var(--ink-primary);
+            font-size: 13px;
+        }
+
+        .input::placeholder {
+            color: #5D6A7B;
+        }
+
+        /* Device Cards */
+        .device-list {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .device-card {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            transition: border-color 180ms ease;
+        }
+
+        .device-card:hover {
+            border-color: var(--border-strong);
+        }
+
+        .device-card.is-deploying {
+            border-color: var(--accent-border);
+            box-shadow: 0 0 0 1px rgba(232, 197, 137, 0.16);
+        }
+
+        .device-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .device-identity {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-top: 6px;
+            flex-shrink: 0;
+            background: var(--ink-muted);
+        }
+
+        .status-dot.ready {
+            background: var(--ok);
+            box-shadow: 0 0 10px rgba(77, 199, 125, 0.55);
+        }
+
+        .status-dot.warn {
+            background: var(--warn);
+            box-shadow: 0 0 10px rgba(232, 168, 76, 0.45);
+        }
+
+        .status-dot.offline {
+            background: #5B6678;
+        }
+
+        .device-name-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .device-alias {
+            font-family: var(--font-display);
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: -0.015em;
+        }
+
+        .device-model {
+            font-size: 12.5px;
+            color: var(--ink-muted);
+            margin-top: 2px;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .status-pill.ready {
+            color: #8BE2AC;
+            background: var(--ok-soft);
+            border: 1px solid rgba(77, 199, 125, 0.28);
+        }
+
+        .status-pill.warn {
+            color: #F4C883;
+            background: var(--warn-soft);
+            border: 1px solid rgba(232, 168, 76, 0.3);
+        }
+
+        .status-pill.offline {
+            color: var(--ink-muted);
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .unsaved-tag {
+            font-size: 11px;
+            color: var(--accent);
+            background: var(--accent-soft);
+            padding: 1px 7px;
+            border-radius: 999px;
+            border: 1px solid var(--accent-border);
+        }
+
+        /* Hardware Telemetry Strip */
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            padding: 11px 12px;
+            border-radius: 10px;
+            background: rgba(10, 12, 15, 0.55);
+            border: 1px solid var(--border-subtle);
+        }
+
+        @media (max-width: 720px) {
+            .meta-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        .meta-cell {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            min-width: 0;
+        }
+
+        .meta-label {
+            font-size: 10.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--ink-muted);
+        }
+
+        .meta-value {
+            font-family: var(--font-mono);
+            font-size: 12.5px;
+            color: var(--ink-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .copy-inline {
+            background: none;
+            border: none;
+            padding: 0;
+            color: var(--accent);
+            font-family: var(--font-mono);
+            font-size: 12.5px;
+            cursor: pointer;
+            text-align: left;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .copy-inline:hover {
+            text-decoration: underline;
+        }
+
+        .profile-select {
+            padding: 3px 6px;
+            border-radius: 6px;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-panel);
+            color: var(--ink-primary);
+            font-size: 12px;
+            max-width: 100%;
+        }
+
+        /* Contextual Setup Callout */
+        .callout {
+            padding: 11px 13px;
+            border-radius: 10px;
+            background: rgba(232, 168, 76, 0.09);
+            border: 1px solid rgba(232, 168, 76, 0.28);
+            font-size: 12.5px;
+            color: #F4D8A8;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .callout code {
+            font-family: var(--font-mono);
+            background: rgba(0, 0, 0, 0.35);
+            padding: 1px 5px;
+            border-radius: 4px;
+            color: #FFF;
+        }
+
+        .device-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .device-actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .deploy-stamp {
+            font-size: 12px;
+            color: var(--ink-muted);
+        }
+
+        /* Right Rail */
+        .rail-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .console-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 12.5px;
+            color: var(--ink-secondary);
+        }
+
+        .checkbox-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .console-body {
+            padding: 14px 16px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            line-height: 1.55;
+            min-height: 240px;
+            max-height: 400px;
+            overflow-y: auto;
+            background: #0B0E13;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .log-line {
+            display: flex;
+            gap: 8px;
+            word-break: break-word;
+        }
+
+        .log-time {
+            color: #556275;
+            flex-shrink: 0;
+        }
+
+        .log-step { color: var(--accent); font-weight: 600; }
+        .log-ok { color: var(--ok); }
+        .log-err { color: #F28B8B; }
+        .log-info { color: var(--ink-secondary); }
+
+        .log-empty {
+            color: #5E6B7E;
+            font-family: var(--font-ui);
+            font-size: 13px;
+            margin: auto;
+            text-align: center;
+            padding: 36px 12px;
+        }
+
+        .cert-fix-banner {
+            margin: 10px 16px 14px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            background: rgba(226, 91, 91, 0.1);
+            border: 1px solid rgba(226, 91, 91, 0.34);
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 12.5px;
+        }
+
+        .cert-fix-banner.is-visible {
+            display: flex;
+        }
+
+        .cert-fix-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        /* Profiles List */
+        .profile-list {
+            padding: 12px 16px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .profile-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .profile-item.is-default {
+            border-color: var(--accent-border);
+            background: rgba(232, 197, 137, 0.06);
+        }
+
+        .profile-name {
+            font-weight: 600;
+            font-size: 13.5px;
+        }
+
+        .profile-meta {
+            font-size: 11.5px;
+            color: var(--ink-muted);
+            font-family: var(--font-mono);
+            margin-top: 2px;
+        }
+
+        /* Empty state */
+        .empty-state {
+            padding: 40px 24px;
+            text-align: center;
+            color: var(--ink-muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            padding: 10px 16px;
+            border-radius: 10px;
+            background: #1E2531;
+            border: 1px solid var(--border-strong);
+            color: var(--ink-primary);
+            font-size: 13px;
+            font-weight: 500;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+            opacity: 0;
+            transform: translateY(8px);
+            pointer-events: none;
+            transition: opacity 180ms ease, transform 180ms ease;
+            z-index: 100;
+        }
+
+        .toast.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Edit Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 7, 10, 0.72);
+            backdrop-filter: blur(4px);
+            display: none;
+            place-items: center;
+            padding: 20px;
+            z-index: 90;
+        }
+
+        .modal-backdrop.is-open {
+            display: grid;
+        }
+
+        .modal {
+            width: 100%;
+            max-width: 440px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+        }
+
+        .modal-title {
+            font-family: var(--font-display);
+            font-size: 17px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .spinner {
+            width: 13px;
+            height: 13px;
+            border: 2px solid currentColor;
+            border-right-color: transparent;
+            border-radius: 50%;
+            display: inline-block;
+            animation: spin 0.7s linear infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="brand-group">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="4" width="20" height="14" rx="2.5"></rect>
+                        <path d="M8 21h8"></path>
+                        <path d="M12 18v3"></path>
+                    </svg>
+                </div>
+                <div>
+                    <div class="brand-title">
+                        <span id="app-name">Quiet Cinema</span>
+                        <span class="version-pill" id="app-version">v—</span>
+                    </div>
+                    <div class="brand-sub">Home TV Installer &amp; Device Manager</div>
+                </div>
+            </div>
+
+            <div class="topbar-actions">
+                <button class="host-chip" id="host-ip-chip" title="Click to copy this Mac's LAN IP for TV Developer Mode">
+                    <span>Mac IP</span>
+                    <code id="host-ip-text">—</code>
+                </button>
+                <button class="btn" id="scan-btn">Scan Wi-Fi</button>
+                <button class="btn" id="cert-mgr-btn">Certificate Manager</button>
+                <button class="btn btn-primary" id="deploy-all-btn">Deploy All Ready</button>
+            </div>
+        </header>
+
+        <main class="workspace-grid">
+            <!-- Left: TV Fleet -->
+            <section class="panel" aria-label="Home TVs">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <span>Home TVs</span>
+                        <span class="count-badge" id="tv-count">0</span>
+                    </div>
+                    <button class="btn btn-sm" id="toggle-add-btn">+ Add TV</button>
+                </div>
+
+                <div class="add-tv-bar" id="add-tv-bar">
+                    <form class="add-tv-form" id="add-tv-form">
+                        <div class="field">
+                            <label for="add-alias">Room / Name</label>
+                            <input class="input" id="add-alias" placeholder="e.g. Living Room 65" />
+                        </div>
+                        <div class="field">
+                            <label for="add-ip">TV IP Address</label>
+                            <input class="input" id="add-ip" placeholder="10.0.0.20" required />
+                        </div>
+                        <div class="field">
+                            <label for="add-profile">Signing Profile</label>
+                            <select class="select" id="add-profile"></select>
+                        </div>
+                        <button class="btn btn-primary" type="submit">Save TV</button>
+                    </form>
+                </div>
+
+                <div class="device-list" id="device-list">
+                    <div class="empty-state">
+                        <div>Loading saved TVs…</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right: Activity Console & Signing Profiles -->
+            <aside class="rail-stack">
+                <section class="panel" aria-label="Deploy Activity">
+                    <div class="panel-header">
+                        <div class="panel-title">Deploy Console</div>
+                        <div class="console-controls">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="auto-launch-toggle" checked />
+                                <span>Launch after install</span>
+                            </label>
+                            <button class="btn btn-sm btn-subtle" id="clear-log-btn">Clear</button>
+                        </div>
+                    </div>
+                    <div class="console-body" id="console-body">
+                        <div class="log-empty">Ready. Click <strong>Scan Wi-Fi</strong> or <strong>Deploy</strong> on any TV to start.</div>
+                    </div>
+                    <div class="cert-fix-banner" id="cert-fix-banner">
+                        <div id="cert-fix-text"></div>
+                        <div class="cert-fix-actions">
+                            <button class="btn btn-sm" id="cert-copy-duid-btn">Copy TV DUID</button>
+                            <button class="btn btn-sm btn-primary" id="cert-open-btn">Open Certificate Manager</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="panel" aria-label="Signing Profiles">
+                    <div class="panel-header">
+                        <div class="panel-title">
+                            <span>Signing Profiles</span>
+                            <span class="count-badge" id="profile-count">0</span>
+                        </div>
+                        <button class="btn btn-sm btn-subtle" id="refresh-state-btn">Refresh</button>
+                    </div>
+                    <div class="profile-list" id="profile-list"></div>
+                </section>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Edit TV Modal -->
+    <div class="modal-backdrop" id="edit-modal">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+            <h2 class="modal-title" id="edit-modal-title">Edit TV</h2>
+            <form id="edit-tv-form" style="display:flex;flex-direction:column;gap:12px;">
+                <input type="hidden" id="edit-ip-hidden" />
+                <div class="field">
+                    <label for="edit-alias">Room / Display Name</label>
+                    <input class="input" id="edit-alias" required />
+                </div>
+                <div class="field">
+                    <label for="edit-port">SDB Port</label>
+                    <input class="input" id="edit-port" type="number" value="26101" required />
+                </div>
+                <div class="field">
+                    <label for="edit-mac">MAC Address (for Wake-on-LAN)</label>
+                    <input class="input" id="edit-mac" placeholder="AA:BB:CC:DD:EE:FF" />
+                </div>
+                <div class="field">
+                    <label for="edit-profile">Signing Profile</label>
+                    <select class="select" id="edit-profile"></select>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn btn-subtle" type="button" id="edit-cancel-btn">Cancel</button>
+                    <button class="btn btn-primary" type="submit">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        'use strict';
+
+        const uiState = {
+            data: null,
+            scanning: false,
+            deployingIps: new Set(),
+            busyIps: new Set(),
+            lastCertError: null,
+            toastTimer: null
+        };
+
+        const el = {
+            appName: document.getElementById('app-name'),
+            appVersion: document.getElementById('app-version'),
+            hostIpChip: document.getElementById('host-ip-chip'),
+            hostIpText: document.getElementById('host-ip-text'),
+            scanBtn: document.getElementById('scan-btn'),
+            certMgrBtn: document.getElementById('cert-mgr-btn'),
+            deployAllBtn: document.getElementById('deploy-all-btn'),
+            tvCount: document.getElementById('tv-count'),
+            toggleAddBtn: document.getElementById('toggle-add-btn'),
+            addTvBar: document.getElementById('add-tv-bar'),
+            addTvForm: document.getElementById('add-tv-form'),
+            addAlias: document.getElementById('add-alias'),
+            addIp: document.getElementById('add-ip'),
+            addProfile: document.getElementById('add-profile'),
+            deviceList: document.getElementById('device-list'),
+            consoleBody: document.getElementById('console-body'),
+            autoLaunchToggle: document.getElementById('auto-launch-toggle'),
+            clearLogBtn: document.getElementById('clear-log-btn'),
+            certFixBanner: document.getElementById('cert-fix-banner'),
+            certFixText: document.getElementById('cert-fix-text'),
+            certCopyDuidBtn: document.getElementById('cert-copy-duid-btn'),
+            certOpenBtn: document.getElementById('cert-open-btn'),
+            profileCount: document.getElementById('profile-count'),
+            profileList: document.getElementById('profile-list'),
+            refreshStateBtn: document.getElementById('refresh-state-btn'),
+            editModal: document.getElementById('edit-modal'),
+            editTvForm: document.getElementById('edit-tv-form'),
+            editIpHidden: document.getElementById('edit-ip-hidden'),
+            editAlias: document.getElementById('edit-alias'),
+            editPort: document.getElementById('edit-port'),
+            editMac: document.getElementById('edit-mac'),
+            editProfile: document.getElementById('edit-profile'),
+            editCancelBtn: document.getElementById('edit-cancel-btn'),
+            toast: document.getElementById('toast')
+        };
+
+        function showToast(msg) {
+            el.toast.textContent = msg;
+            el.toast.classList.add('is-visible');
+            clearTimeout(uiState.toastTimer);
+            uiState.toastTimer = setTimeout(() => el.toast.classList.remove('is-visible'), 2600);
+        }
+
+        async function copyText(text, label) {
+            if (!text) return;
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast(`Copied ${label || text}`);
+            } catch {
+                showToast(`Copy: ${text}`);
+            }
+        }
+
+        function escHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function formatRelativeTime(iso) {
+            if (!iso) return '';
+            const ms = Date.now() - new Date(iso).getTime();
+            if (Number.isNaN(ms) || ms < 0) return '';
+            const mins = Math.floor(ms / 60000);
+            if (mins < 1) return 'just now';
+            if (mins < 60) return `${mins}m ago`;
+            const hrs = Math.floor(mins / 60);
+            if (hrs < 24) return `${hrs}h ago`;
+            const days = Math.floor(hrs / 24);
+            return `${days}d ago`;
+        }
+
+        async function api(method, path, body) {
+            const opts = { method, headers: {} };
+            if (body !== undefined) {
+                opts.headers['Content-Type'] = 'application/json';
+                opts.body = JSON.stringify(body);
+            }
+            const res = await fetch(path, opts);
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(data.error || `Request failed (${res.status})`);
+            }
+            return data;
+        }
+
+        function appendLog(level, message, ts) {
+            const empty = el.consoleBody.querySelector('.log-empty');
+            if (empty) empty.remove();
+
+            const d = ts ? new Date(ts) : new Date();
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+            const ss = String(d.getSeconds()).padStart(2, '0');
+
+            const row = document.createElement('div');
+            row.className = 'log-line';
+            row.innerHTML = `<span class="log-time">${hh}:${mm}:${ss}</span><span class="log-${escHtml(level)}">${escHtml(message)}</span>`;
+            el.consoleBody.appendChild(row);
+            el.consoleBody.scrollTop = el.consoleBody.scrollHeight;
+        }
+
+        function showCertFix(info) {
+            if (!info || !info.duid) return;
+            uiState.lastCertError = info;
+            el.certFixText.innerHTML =
+                `<strong>Certificate / DUID mismatch on ${escHtml(info.alias || info.ip)}</strong><br>` +
+                `Add DUID <code>${escHtml(info.duid)}</code> to profile <strong>${escHtml(info.profile || 'cleanframe')}</strong> in Certificate Manager, then click Deploy again.`;
+            el.certFixBanner.classList.add('is-visible');
+        }
+
+        function populateProfileSelect(selectEl, selectedValue) {
+            const data = uiState.data;
+            if (!data) return;
+            const names = new Set((data.profiles || []).map((p) => p.name));
+            if (data.defaultProfile) names.add(data.defaultProfile);
+            if (selectedValue) names.add(selectedValue);
+
+            selectEl.innerHTML = '';
+            for (const name of names) {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = name;
+                if (name === (selectedValue || data.defaultProfile)) opt.selected = true;
+                selectEl.appendChild(opt);
+            }
+        }
+
+        function renderStatus(device) {
+            if (device.readiness === 'ready') {
+                return { dot: 'ready', cls: 'ready', text: 'Ready · Dev Mode ON' };
+            }
+            if (device.readiness === 'dev_off') {
+                return { dot: 'warn', cls: 'warn', text: 'Dev Mode OFF' };
+            }
+            if (device.readiness === 'ip_mismatch') {
+                return { dot: 'warn', cls: 'warn', text: `Host IP: ${device.developerIP}` };
+            }
+            if (device.readiness === 'offline') {
+                return { dot: 'offline', cls: 'offline', text: 'Standby / Offline' };
+            }
+            return { dot: 'offline', cls: 'offline', text: 'Click Scan Wi-Fi' };
+        }
+
+        function render() {
+            const data = uiState.data;
+            if (!data) return;
+
+            el.appName.textContent = data.app.name;
+            el.appVersion.textContent = `v${data.app.version}`;
+            el.hostIpText.textContent = data.primaryHostIp || 'Unavailable';
+            el.certMgrBtn.disabled = !data.sdk.hasCertManager;
+
+            const devices = data.devices || [];
+            el.tvCount.textContent = String(devices.length);
+
+            const readyDevices = devices.filter((d) => d.readiness === 'ready' || (d.saved && d.readiness === 'unchecked'));
+            const deployBusy = Boolean(data.deployRunning || uiState.deployingIps.size > 0);
+            el.deployAllBtn.disabled = deployBusy || readyDevices.length === 0;
+            el.deployAllBtn.innerHTML = deployBusy
+                ? `<span class="spinner"></span> Deploying…`
+                : `Deploy All (${readyDevices.length})`;
+
+            el.scanBtn.disabled = uiState.scanning;
+            el.scanBtn.innerHTML = uiState.scanning
+                ? `<span class="spinner"></span> Scanning…`
+                : 'Scan Wi-Fi';
+
+            populateProfileSelect(el.addProfile, data.defaultProfile);
+
+            // Render Devices
+            if (devices.length === 0) {
+                el.deviceList.innerHTML = `
+                    <div class="empty-state">
+                        <div>No Samsung TVs saved or discovered yet.</div>
+                        <button class="btn btn-primary" id="empty-scan-btn">Scan Home Wi-Fi</button>
+                    </div>`;
+                const btn = document.getElementById('empty-scan-btn');
+                if (btn) btn.addEventListener('click', runScan);
+            } else {
+                el.deviceList.innerHTML = '';
+                for (const dev of devices) {
+                    const st = renderStatus(dev);
+                    const isDeploying = uiState.deployingIps.has(dev.ip);
+                    const isBusy = uiState.busyIps.has(dev.ip);
+                    const profileNames = Array.from(new Set([
+                        ...(data.profiles || []).map((p) => p.name),
+                        data.defaultProfile,
+                        dev.signingProfile
+                    ].filter(Boolean)));
+                    const chosenProfile = dev.signingProfile || data.defaultProfile || 'cleanframe';
+
+                    const card = document.createElement('article');
+                    card.className = `device-card${isDeploying ? ' is-deploying' : ''}`;
+
+                    const modelParts = [];
+                    if (dev.modelName) modelParts.push(dev.modelName);
+                    if (dev.platformVersion) modelParts.push(`Tizen ${dev.platformVersion}`);
+                    if (dev.detectedName && dev.detectedName !== dev.alias) modelParts.push(dev.detectedName);
+
+                    const deployedText = dev.lastDeployedVersion
+                        ? `Installed v${dev.lastDeployedVersion}${dev.lastDeployedAt ? ` · ${formatRelativeTime(dev.lastDeployedAt)}` : ''}`
+                        : 'Not deployed from this Mac yet';
+
+                    let calloutHtml = '';
+                    if (dev.readiness === 'dev_off' || dev.readiness === 'ip_mismatch') {
+                        const reason = dev.readiness === 'dev_off'
+                            ? 'Developer Mode is OFF on this TV.'
+                            : `Host PC IP on TV is <code>${escHtml(dev.developerIP)}</code> instead of this Mac (<code>${escHtml(data.primaryHostIp)}</code>).`;
+                        calloutHtml = `
+                            <div class="callout">
+                                <div><strong>TV setup needed:</strong> ${reason}</div>
+                                <div>On TV: <strong>Apps</strong> → type <code>12345</code> → Developer Mode <strong>ON</strong> → Host PC IP <code>${escHtml(data.primaryHostIp)}</code> → OK → reboot TV (hold Power 4s).</div>
+                            </div>`;
+                    }
+
+                    card.innerHTML = `
+                        <div class="device-top">
+                            <div class="device-identity">
+                                <span class="status-dot ${st.dot}"></span>
+                                <div>
+                                    <div class="device-name-row">
+                                        <span class="device-alias">${escHtml(dev.alias)}</span>
+                                        ${!dev.saved ? '<span class="unsaved-tag">Discovered</span>' : ''}
+                                    </div>
+                                    <div class="device-model">${escHtml(modelParts.join(' · ') || 'Samsung Tizen TV')}</div>
+                                </div>
+                            </div>
+                            <span class="status-pill ${st.cls}">${escHtml(st.text)}</span>
+                        </div>
+
+                        <div class="meta-grid">
+                            <div class="meta-cell">
+                                <span class="meta-label">IP Address</span>
+                                <span class="meta-value">${escHtml(dev.ip)}:${dev.port}</span>
+                            </div>
+                            <div class="meta-cell">
+                                <span class="meta-label">DUID</span>
+                                <span class="meta-value">
+                                    ${dev.duid
+                                        ? `<button class="copy-inline" data-action="copy-duid" title="Copy DUID">${escHtml(dev.duid)}</button>`
+                                        : `<button class="copy-inline" data-action="inspect">Read DUID</button>`}
+                                </span>
+                            </div>
+                            <div class="meta-cell">
+                                <span class="meta-label">MAC</span>
+                                <span class="meta-value">${escHtml(dev.mac || '—')}</span>
+                            </div>
+                            <div class="meta-cell">
+                                <span class="meta-label">Signing Profile</span>
+                                <select class="profile-select" data-action="profile-change" aria-label="Signing profile for ${escHtml(dev.alias)}">
+                                    ${profileNames.map((p) => `<option value="${escHtml(p)}" ${p === chosenProfile ? 'selected' : ''}>${escHtml(p)}</option>`).join('')}
+                                </select>
+                            </div>
+                        </div>
+
+                        ${calloutHtml}
+
+                        <div class="device-footer">
+                            <div class="device-actions">
+                                <button class="btn btn-sm btn-primary" data-action="deploy" ${deployBusy ? 'disabled' : ''}>
+                                    ${isDeploying ? '<span class="spinner"></span> Deploying…' : 'Deploy'}
+                                </button>
+                                <button class="btn btn-sm" data-action="launch" ${isBusy ? 'disabled' : ''}>Launch</button>
+                                <button class="btn btn-sm" data-action="stop" ${isBusy ? 'disabled' : ''}>Stop</button>
+                                <button class="btn btn-sm" data-action="inspect" ${isBusy ? 'disabled' : ''}>Inspect</button>
+                                ${dev.mac ? `<button class="btn btn-sm" data-action="wake" ${isBusy ? 'disabled' : ''}>Wake</button>` : ''}
+                                <button class="btn btn-sm btn-subtle" data-action="edit">Edit</button>
+                                <button class="btn btn-sm btn-danger" data-action="uninstall" ${isBusy ? 'disabled' : ''}>Uninstall</button>
+                                ${dev.saved ? `<button class="btn btn-sm btn-subtle" data-action="remove" title="Remove from saved list">Remove</button>` : ''}
+                            </div>
+                            <span class="deploy-stamp">${escHtml(deployedText)}</span>
+                        </div>
+                    `;
+
+                    // Wire card events
+                    card.querySelector('[data-action="profile-change"]').addEventListener('change', async (e) => {
+                        try {
+                            uiState.data = await api('POST', '/api/tvs', {
+                                ip: dev.ip,
+                                alias: dev.alias,
+                                port: dev.port,
+                                mac: dev.mac,
+                                signingProfile: e.target.value
+                            });
+                            showToast(`Profile for ${dev.alias} set to "${e.target.value}"`);
+                            render();
+                        } catch (err) {
+                            showToast(err.message);
+                        }
+                    });
+
+                    card.addEventListener('click', (e) => {
+                        const btn = e.target.closest('[data-action]');
+                        if (!btn || btn.tagName === 'SELECT') return;
+                        const act = btn.getAttribute('data-action');
+                        if (act === 'copy-duid') copyText(dev.duid, `DUID ${dev.duid}`);
+                        else if (act === 'deploy') startDeploy([dev.ip]);
+                        else if (act === 'inspect') inspectTv(dev);
+                        else if (act === 'launch') runTvAction(dev, 'launch', `Launched on ${dev.alias}`);
+                        else if (act === 'stop') runTvAction(dev, 'stop', `Stopped on ${dev.alias}`);
+                        else if (act === 'wake') runTvAction(dev, 'wake', `Wake packet sent to ${dev.alias}`);
+                        else if (act === 'uninstall') {
+                            if (confirm(`Uninstall Quiet Cinema from "${dev.alias}" (${dev.ip})?`)) {
+                                runTvAction(dev, 'uninstall', `Uninstalled from ${dev.alias}`);
+                            }
+                        } else if (act === 'edit') openEditModal(dev);
+                        else if (act === 'remove') removeTv(dev);
+                    });
+
+                    el.deviceList.appendChild(card);
+                }
+            }
+
+            // Render Signing Profiles
+            const profiles = data.profiles || [];
+            el.profileCount.textContent = String(profiles.length);
+            if (profiles.length === 0) {
+                el.profileList.innerHTML = `<div style="color:var(--ink-muted);font-size:12.5px;padding:6px 4px;">No Tizen signing profiles detected. Open Certificate Manager to create one.</div>`;
+            } else {
+                el.profileList.innerHTML = '';
+                for (const p of profiles) {
+                    const isDef = p.name === data.defaultProfile;
+                    const verified = (data.verifiedDuidsByProfile && data.verifiedDuidsByProfile[p.name]) || [];
+                    const item = document.createElement('div');
+                    item.className = `profile-item${isDef ? ' is-default' : ''}`;
+                    item.innerHTML = `
+                        <div>
+                            <div class="profile-name">${escHtml(p.name)}</div>
+                            <div class="profile-meta">${verified.length > 0 ? `Verified TVs: ${verified.length}` : 'Ready for signing'}</div>
+                        </div>
+                        ${isDef
+                            ? '<span class="version-pill">Default</span>'
+                            : `<button class="btn btn-sm btn-subtle">Set Default</button>`}
+                    `;
+                    const setBtn = item.querySelector('button');
+                    if (setBtn) {
+                        setBtn.addEventListener('click', async () => {
+                            try {
+                                uiState.data = await api('POST', '/api/default-profile', { profile: p.name });
+                                showToast(`Default profile set to "${p.name}"`);
+                                render();
+                            } catch (err) {
+                                showToast(err.message);
+                            }
+                        });
+                    }
+                    el.profileList.appendChild(item);
+                }
+            }
+        }
+
+        async function loadState() {
+            try {
+                uiState.data = await api('GET', '/api/state');
+                render();
+            } catch (err) {
+                showToast(`Failed to load state: ${err.message}`);
+            }
+        }
+
+        async function runScan() {
+            if (uiState.scanning) return;
+            uiState.scanning = true;
+            render();
+            appendLog('step', 'Scanning home Wi-Fi for Samsung Tizen TVs...');
+            try {
+                uiState.data = await api('POST', '/api/scan');
+                const reachable = (uiState.data.devices || []).filter((d) => d.reachable).length;
+                appendLog('ok', `Scan complete — ${reachable} reachable Samsung TV(s) found.`);
+            } catch (err) {
+                appendLog('err', `Scan failed: ${err.message}`);
+            } finally {
+                uiState.scanning = false;
+                render();
+            }
+        }
+
+        async function inspectTv(dev) {
+            uiState.busyIps.add(dev.ip);
+            render();
+            appendLog('step', `Inspecting ${dev.alias} (${dev.ip}) via HTTP & SDB...`);
+            try {
+                const res = await api('POST', `/api/tvs/${encodeURIComponent(dev.ip)}/inspect`);
+                uiState.data = res;
+                if (res.sdbConnected) {
+                    const updated = (res.devices || []).find((d) => d.ip === dev.ip);
+                    appendLog('ok', `Connected to ${dev.alias} — Tizen ${(updated && updated.platformVersion) || '?'}, DUID: ${(updated && updated.duid) || 'unknown'}`);
+                } else if (res.sdbError) {
+                    appendLog('err', `SDB check failed on ${dev.alias}: ${res.sdbError}`);
+                } else {
+                    appendLog('info', `Refreshed HTTP status for ${dev.alias}.`);
+                }
+            } catch (err) {
+                appendLog('err', `Inspect failed: ${err.message}`);
+            } finally {
+                uiState.busyIps.delete(dev.ip);
+                render();
+            }
+        }
+
+        async function runTvAction(dev, action, successMsg) {
+            uiState.busyIps.add(dev.ip);
+            render();
+            try {
+                await api('POST', `/api/tvs/${encodeURIComponent(dev.ip)}/${action}`);
+                showToast(successMsg);
+            } catch (err) {
+                appendLog('err', `${action} failed on ${dev.alias}: ${err.message}`);
+                showToast(err.message);
+            } finally {
+                uiState.busyIps.delete(dev.ip);
+                render();
+            }
+        }
+
+        async function removeTv(dev) {
+            if (!confirm(`Remove "${dev.alias}" (${dev.ip}) from your saved home TVs list?`)) return;
+            try {
+                uiState.data = await api('DELETE', `/api/tvs/${encodeURIComponent(dev.ip)}`);
+                showToast(`Removed ${dev.alias}`);
+                render();
+            } catch (err) {
+                showToast(err.message);
+            }
+        }
+
+        async function startDeploy(ips) {
+            el.certFixBanner.classList.remove('is-visible');
+            uiState.lastCertError = null;
+            for (const ip of ips) uiState.deployingIps.add(ip);
+            render();
+            try {
+                await api('POST', '/api/deploy', {
+                    ips,
+                    launch: el.autoLaunchToggle.checked
+                });
+            } catch (err) {
+                for (const ip of ips) uiState.deployingIps.delete(ip);
+                appendLog('err', err.message);
+                showToast(err.message);
+                render();
+            }
+        }
+
+        function openEditModal(dev) {
+            el.editIpHidden.value = dev.ip;
+            el.editAlias.value = dev.alias || dev.ip;
+            el.editPort.value = dev.port || 26101;
+            el.editMac.value = dev.mac || '';
+            populateProfileSelect(el.editProfile, dev.signingProfile || (uiState.data && uiState.data.defaultProfile));
+            el.editModal.classList.add('is-open');
+            el.editAlias.focus();
+        }
+
+        function closeEditModal() {
+            el.editModal.classList.remove('is-open');
+        }
+
+        async function openCertManager() {
+            try {
+                await api('POST', '/api/open-cert-manager');
+                showToast('Opened Tizen Certificate Manager');
+            } catch (err) {
+                showToast(err.message);
+            }
+        }
+
+        // Event Listeners
+        el.hostIpChip.addEventListener('click', () => {
+            if (uiState.data && uiState.data.primaryHostIp) {
+                copyText(uiState.data.primaryHostIp, `Mac IP ${uiState.data.primaryHostIp}`);
+            }
+        });
+        el.scanBtn.addEventListener('click', runScan);
+        el.certMgrBtn.addEventListener('click', openCertManager);
+        el.certOpenBtn.addEventListener('click', openCertManager);
+        el.certCopyDuidBtn.addEventListener('click', () => {
+            if (uiState.lastCertError && uiState.lastCertError.duid) {
+                copyText(uiState.lastCertError.duid, `DUID ${uiState.lastCertError.duid}`);
+            }
+        });
+        el.refreshStateBtn.addEventListener('click', loadState);
+        el.clearLogBtn.addEventListener('click', () => {
+            el.consoleBody.innerHTML = '<div class="log-empty">Console cleared.</div>';
+            el.certFixBanner.classList.remove('is-visible');
+        });
+
+        el.deployAllBtn.addEventListener('click', () => {
+            const devices = (uiState.data && uiState.data.devices) || [];
+            const targets = devices
+                .filter((d) => d.readiness === 'ready' || (d.saved && d.readiness === 'unchecked'))
+                .map((d) => d.ip);
+            if (targets.length > 0) startDeploy(targets);
+        });
+
+        el.toggleAddBtn.addEventListener('click', () => {
+            el.addTvBar.classList.toggle('is-open');
+            if (el.addTvBar.classList.contains('is-open')) el.addIp.focus();
+        });
+
+        el.addTvForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                uiState.data = await api('POST', '/api/tvs', {
+                    alias: el.addAlias.value.trim(),
+                    ip: el.addIp.value.trim(),
+                    signingProfile: el.addProfile.value
+                });
+                el.addAlias.value = '';
+                el.addIp.value = '';
+                el.addTvBar.classList.remove('is-open');
+                showToast('Saved TV');
+                render();
+            } catch (err) {
+                showToast(err.message);
+            }
+        });
+
+        el.editCancelBtn.addEventListener('click', closeEditModal);
+        el.editModal.addEventListener('click', (e) => {
+            if (e.target === el.editModal) closeEditModal();
+        });
+        el.editTvForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                uiState.data = await api('POST', '/api/tvs', {
+                    ip: el.editIpHidden.value,
+                    alias: el.editAlias.value.trim(),
+                    port: Number(el.editPort.value) || 26101,
+                    mac: el.editMac.value.trim(),
+                    signingProfile: el.editProfile.value
+                });
+                closeEditModal();
+                showToast('Saved TV changes');
+                render();
+            } catch (err) {
+                showToast(err.message);
+            }
+        });
+
+        // Live SSE Stream
+        function connectEvents() {
+            const es = new EventSource('/api/events');
+            es.addEventListener('log', (e) => {
+                const payload = JSON.parse(e.data);
+                appendLog(payload.level || 'info', payload.message, payload.ts);
+                if (payload.kind === 'CERT_DUID' && payload.duid) {
+                    showCertFix(payload);
+                }
+            });
+            es.addEventListener('tv_result', (e) => {
+                const payload = JSON.parse(e.data);
+                uiState.deployingIps.delete(payload.ip);
+                if (payload.kind === 'CERT_DUID' && payload.duid) {
+                    showCertFix(payload);
+                }
+                loadState();
+            });
+            es.addEventListener('job_done', () => {
+                uiState.deployingIps.clear();
+                loadState();
+            });
+            es.onerror = () => {
+                // EventSource auto-reconnects
+            };
+        }
+
+        // Boot
+        connectEvents();
+        loadState().then(() => runScan());
+    </script>
+</body>
+</html>

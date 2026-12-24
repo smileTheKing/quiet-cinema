@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#0B0D10" />
+    <title>Quiet Cinema Remote</title>
+    <style>
+        :root {
+            --bg-void: #0B0D10;
+            --bg-body: #11151B;
+            --bg-key: #181E27;
+            --bg-key-hover: #212936;
+            --bg-key-active: #273142;
+            --border-subtle: rgba(255, 255, 255, 0.07);
+            --border-strong: rgba(255, 255, 255, 0.14);
+            --ink-primary: #F3F5F7;
+            --ink-secondary: #B4BDCB;
+            --ink-muted: #768293;
+            --accent: #E8C589;
+            --accent-soft: rgba(232, 197, 137, 0.16);
+            --danger: #E25B5B;
+            --ok: #52C480;
+            --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+            --font-mono: 'SF Mono', 'Menlo', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            background: radial-gradient(circle at 50% 0%, #161C26 0%, var(--bg-void) 55%);
+            color: var(--ink-primary);
+            font-family: var(--font-ui);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            padding: max(18px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+        }
+
+        .remote-shell {
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* Header / Status */
+        .remote-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 16px;
+            border-radius: 18px;
+            background: var(--bg-body);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .tv-identity {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--ink-muted);
+            flex-shrink: 0;
+            transition: background-color 200ms ease, box-shadow 200ms ease;
+        }
+
+        .status-dot.is-online {
+            background: var(--ok);
+            box-shadow: 0 0 10px rgba(82, 196, 128, 0.5);
+        }
+
+        .status-dot.is-standby {
+            background: var(--accent);
+        }
+
+        .tv-meta {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .tv-name {
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tv-sub {
+            font-size: 12px;
+            color: var(--ink-muted);
+            font-family: var(--font-mono);
+        }
+
+        .power-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .pill-btn {
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-key);
+            color: var(--ink-secondary);
+            border-radius: 12px;
+            padding: 9px 12px;
+            font-size: 13px;
+            font-weight: 500;
+            font-family: var(--font-ui);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: transform 90ms ease, background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+        }
+
+        .pill-btn:hover {
+            background: var(--bg-key-hover);
+            color: var(--ink-primary);
+        }
+
+        .pill-btn:active {
+            transform: scale(0.95);
+            background: var(--bg-key-active);
+            border-color: var(--accent);
+        }
+
+        .pill-btn.is-power {
+            color: var(--danger);
+            border-color: rgba(226, 91, 91, 0.25);
+        }
+
+        .pill-btn.is-wake {
+            color: var(--accent);
+            border-color: rgba(232, 197, 137, 0.3);
+        }
+
+        .pill-btn.is-active {
+            background: rgba(82, 196, 128, 0.14);
+            border-color: rgba(82, 196, 128, 0.45);
+            color: #8BE2AC;
+        }
+
+        /* Section Card */
+        .panel {
+            padding: 16px;
+            border-radius: 22px;
+            background: var(--bg-body);
+            border: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .panel-guardian {
+            border-color: rgba(232, 197, 137, 0.22);
+            background: linear-gradient(180deg, #141923 0%, var(--bg-body) 100%);
+        }
+
+        .panel-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--ink-muted);
+        }
+
+        /* Guardian Card */
+        .guardian-status {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--ink-primary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .guardian-sub {
+            font-size: 12px;
+            color: var(--ink-muted);
+            line-height: 1.4;
+        }
+
+        .guardian-actions {
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            gap: 8px;
+        }
+
+        .open-launcher-btn {
+            padding: 11px 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(232, 197, 137, 0.5);
+            background: rgba(232, 197, 137, 0.14);
+            color: var(--accent);
+            font-family: var(--font-ui);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 90ms ease, background-color 140ms ease;
+        }
+
+        .open-launcher-btn:hover {
+            background: rgba(232, 197, 137, 0.22);
+        }
+
+        .open-launcher-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* 1-Tap App Launcher Grid */
+        .app-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .app-btn {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: space-between;
+            min-height: 80px;
+            padding: 12px;
+            border-radius: 14px;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-key);
+            color: var(--ink-primary);
+            font-family: var(--font-ui);
+            cursor: pointer;
+            text-align: left;
+            overflow: hidden;
+            transition: transform 90ms ease, border-color 150ms ease, background-color 150ms ease;
+        }
+
+        .app-btn::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 12px;
+            right: 12px;
+            height: 2px;
+            background: var(--app-accent, var(--accent));
+            opacity: 0.7;
+            border-radius: 0 0 3px 3px;
+        }
+
+        .app-btn:hover {
+            background: var(--bg-key-hover);
+            border-color: var(--border-strong);
+        }
+
+        .app-btn:active,
+        .app-btn.is-firing {
+            transform: scale(0.95);
+            border-color: var(--accent);
+            background: var(--bg-key-active);
+        }
+
+        .app-icon {
+            width: 26px;
+            height: 26px;
+            color: var(--app-accent, var(--ink-primary));
+        }
+
+        .app-name {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--ink-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            width: 100%;
+        }
+
+        /* Tactile D-Pad + Side Controls */
+        .controls-layout {
+            display: grid;
+            grid-template-columns: 64px 1fr 64px;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .side-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .key-btn {
+            width: 100%;
+            height: 52px;
+            border-radius: 14px;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-key);
+            color: var(--ink-secondary);
+            font-family: var(--font-ui);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            transition: transform 90ms ease, background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+        }
+
+        .key-btn:hover {
+            background: var(--bg-key-hover);
+            color: var(--ink-primary);
+        }
+
+        .key-btn:active {
+            transform: scale(0.94);
+            border-color: var(--accent);
+            color: var(--ink-primary);
+        }
+
+        .vol-rocker {
+            display: flex;
+            flex-direction: column;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-key);
+        }
+
+        .vol-rocker button {
+            height: 58px;
+            border: none;
+            background: transparent;
+            color: var(--ink-primary);
+            font-size: 20px;
+            font-weight: 400;
+            cursor: pointer;
+            transition: background-color 120ms ease;
+        }
+
+        .vol-rocker button:first-child {
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .vol-rocker button:hover {
+            background: var(--bg-key-hover);
+        }
+
+        .vol-rocker button:active {
+            background: var(--bg-key-active);
+            color: var(--accent);
+        }
+
+        .vol-label {
+            text-align: center;
+            font-size: 10px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--ink-muted);
+            padding: 3px 0;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        /* Circular Sculpted D-Pad */
+        .dpad {
+            position: relative;
+            width: 192px;
+            height: 192px;
+            margin: 0 auto;
+            border-radius: 50%;
+            background: radial-gradient(circle at 50% 35%, #202733 0%, #141922 75%);
+            border: 1px solid var(--border-strong);
+            box-shadow: inset 0 2px 10px rgba(255, 255, 255, 0.04), 0 12px 28px rgba(0, 0, 0, 0.45);
+        }
+
+        .dpad-dir {
+            position: absolute;
+            border: none;
+            background: transparent;
+            color: var(--ink-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: color 120ms ease, transform 90ms ease;
+        }
+
+        .dpad-dir:hover {
+            color: var(--ink-primary);
+        }
+
+        .dpad-dir:active {
+            color: var(--accent);
+            transform: scale(0.9);
+        }
+
+        .dpad-up { top: 6px; left: 50%; width: 70px; height: 52px; margin-left: -35px; }
+        .dpad-down { bottom: 6px; left: 50%; width: 70px; height: 52px; margin-left: -35px; }
+        .dpad-left { left: 6px; top: 50%; width: 52px; height: 70px; margin-top: -35px; }
+        .dpad-right { right: 6px; top: 50%; width: 52px; height: 70px; margin-top: -35px; }
+
+        .dpad-ok {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 72px;
+            height: 72px;
+            margin: -36px 0 0 -36px;
+            border-radius: 50%;
+            border: 1.5px solid rgba(232, 197, 137, 0.4);
+            background: radial-gradient(circle at 50% 30%, #27303F 0%, #171D26 100%);
+            color: var(--ink-primary);
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+            transition: transform 90ms ease, border-color 140ms ease;
+        }
+
+        .dpad-ok:active {
+            transform: scale(0.92);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* Media Transport Row */
+        .media-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .media-row .key-btn {
+            height: 44px;
+            font-size: 13px;
+        }
+
+        /* Type-to-TV Bar */
+        .text-form {
+            display: flex;
+            gap: 8px;
+        }
+
+        .text-input {
+            flex: 1;
+            min-width: 0;
+            padding: 11px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-void);
+            color: var(--ink-primary);
+            font-family: var(--font-ui);
+            font-size: 14px;
+            outline: none;
+        }
+
+        .text-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+
+        .send-btn {
+            padding: 0 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(232, 197, 137, 0.45);
+            background: rgba(232, 197, 137, 0.14);
+            color: var(--ink-primary);
+            font-family: var(--font-ui);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .send-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: max(18px, env(safe-area-inset-bottom));
+            transform: translateX(-50%);
+            max-width: calc(100vw - 32px);
+            padding: 10px 16px;
+            border-radius: 12px;
+            background: rgba(20, 25, 33, 0.96);
+            border: 1px solid var(--accent);
+            color: var(--ink-primary);
+            font-size: 13px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 180ms ease;
+            z-index: 50;
+        }
+
+        .toast.is-visible {
+            opacity: 1;
+        }
+
+        .kbd-hint {
+            text-align: center;
+            font-size: 11px;
+            color: var(--ink-muted);
+            padding-bottom: 4px;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="remote-shell">
+        <!-- TV Status + Power -->
+        <header class="remote-header">
+            <div class="tv-identity">
+                <span id="status-dot" class="status-dot"></span>
+                <div class="tv-meta">
+                    <span id="tv-name" class="tv-name">Samsung TV</span>
+                    <span id="tv-sub" class="tv-sub">Checking 10.0.0.3...</span>
+                </div>
+            </div>
+            <div class="power-group">
+                <button id="wake-btn" class="pill-btn is-wake" type="button" title="Wake TV over Wi-Fi">Wake</button>
+                <button id="power-btn" class="pill-btn is-power" type="button" title="Power toggle">Power</button>
+            </div>
+        </header>
+
+        <!-- Auto-Return Launcher Guardian Card -->
+        <section class="panel panel-guardian">
+            <div class="panel-label">
+                <span>Launcher Guardian</span>
+                <button id="guardian-toggle-btn" class="pill-btn is-active" type="button" style="padding: 5px 10px; font-size: 11px;">Auto-Return ON</button>
+            </div>
+            <div class="guardian-status">
+                <span id="guardian-state-label">Watching TV...</span>
+            </div>
+            <div class="guardian-sub">
+                Reopens Quiet Cinema automatically whenever you exit YouTube, Netflix, Prime, Apple TV, Spotify, or Browser.
+            </div>
+            <div class="guardian-actions">
+                <button id="open-launcher-btn" class="open-launcher-btn" type="button">Open Quiet Cinema</button>
+                <button id="snooze-btn" class="pill-btn" type="button">Pause 1m (HDMI)</button>
+            </div>
+        </section>
+
+        <!-- Instant 1-Tap Apps (Skips Smart Hub!) -->
+        <section class="panel">
+            <div class="panel-label">
+                <span>Instant Launch</span>
+                <button id="pair-btn" class="pill-btn" type="button" style="padding: 4px 10px; font-size: 11px;">Connect TV</button>
+            </div>
+            <div id="app-grid" class="app-grid"></div>
+        </section>
+
+        <!-- D-Pad + Volume + Navigation -->
+        <section class="panel">
+            <div class="controls-layout">
+                <div class="side-stack">
+                    <button class="key-btn" type="button" data-key="KEY_RETURN">Back</button>
+                    <button class="key-btn" type="button" data-key="KEY_HOME">Smart Hub</button>
+                    <button class="key-btn" type="button" data-key="KEY_SOURCE">HDMI</button>
+                    <button class="key-btn" type="button" data-key="KEY_MENU">Settings</button>
+                </div>
+
+                <div class="dpad" aria-label="Directional pad">
+                    <button class="dpad-dir dpad-up" type="button" data-key="KEY_UP" aria-label="Up">▲</button>
+                    <button class="dpad-dir dpad-down" type="button" data-key="KEY_DOWN" aria-label="Down">▼</button>
+                    <button class="dpad-dir dpad-left" type="button" data-key="KEY_LEFT" aria-label="Left">◀</button>
+                    <button class="dpad-dir dpad-right" type="button" data-key="KEY_RIGHT" aria-label="Right">▶</button>
+                    <button class="dpad-ok" type="button" data-key="KEY_ENTER">OK</button>
+                </div>
+
+                <div class="side-stack">
+                    <div class="vol-rocker">
+                        <button type="button" data-key="KEY_VOLUP" aria-label="Volume up">+</button>
+                        <div class="vol-label">Vol</div>
+                        <button type="button" data-key="KEY_VOLDOWN" aria-label="Volume down">−</button>
+                    </div>
+                    <button class="key-btn" type="button" data-key="KEY_MUTE" style="height: 44px;">Mute</button>
+                </div>
+            </div>
+
+            <div class="media-row">
+                <button class="key-btn" type="button" data-key="KEY_REWIND">⏪</button>
+                <button class="key-btn" type="button" data-key="KEY_PLAY">▶</button>
+                <button class="key-btn" type="button" data-key="KEY_PAUSE">⏸</button>
+                <button class="key-btn" type="button" data-key="KEY_FF">⏩</button>
+            </div>
+        </section>
+
+        <!-- Type straight to TV search fields -->
+        <section class="panel">
+            <div class="panel-label">
+                <span>Type to TV Keyboard</span>
+            </div>
+            <form id="text-form" class="text-form">
+                <input id="tv-text-input" class="text-input" type="text" placeholder="Search or type straight to TV..." autocomplete="off" />
+                <button class="send-btn" type="submit">Send</button>
+            </form>
+        </section>
+
+        <div class="kbd-hint">Mac shortcuts: Arrows · Enter · Esc (Back) · Space (Pause) · +/- (Vol) · M (Mute)</div>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            var ICONS = {
+                youtube: '<svg viewBox="0 0 48 48" fill="none"><rect x="4" y="10" width="40" height="28" rx="8" stroke="currentColor" stroke-width="3"/><path d="M20.5 18.2L30.5 24L20.5 29.8V18.2Z" fill="currentColor"/></svg>',
+                netflix: '<svg viewBox="0 0 48 48" fill="none"><path d="M13 39V9H18.5L29.5 29.8V9H35V39H29.5L18.5 18.2V39H13Z" fill="currentColor"/></svg>',
+                prime: '<svg viewBox="0 0 48 48" fill="none"><path d="M15 11H25.5C30.8 11 34.5 14.2 34.5 19.2C34.5 24.2 30.8 27.4 25.5 27.4H19.8V35H15V11ZM19.8 23.1H25.1C27.8 23.1 29.6 21.6 29.6 19.2C29.6 16.8 27.8 15.3 25.1 15.3H19.8V23.1Z" fill="currentColor"/><path d="M12 37.5C18.5 41.8 29.5 41.8 36 37.2" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+                appletv: '<svg viewBox="0 0 48 48" fill="none"><rect x="6" y="10" width="36" height="24" rx="5" stroke="currentColor" stroke-width="3"/><path d="M17 39H31" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+                spotify: '<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3"/><path d="M15.2 19.8C20.8 17.8 28.4 18.2 33.4 21.1M16.8 25.3C21.4 23.8 27.4 24.2 31.4 26.5M18.6 30.6C22.2 29.5 26.6 29.8 29.6 31.6" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>',
+                browser: '<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="17" stroke="currentColor" stroke-width="3"/><ellipse cx="24" cy="24" rx="8.2" ry="17" stroke="currentColor" stroke-width="2.4"/><path d="M8.2 18.5H39.8M8.2 29.5H39.8" stroke="currentColor" stroke-width="2.4"/></svg>'
+            };
+
+            var toastEl = document.getElementById('toast');
+            var statusDot = document.getElementById('status-dot');
+            var tvNameEl = document.getElementById('tv-name');
+            var tvSubEl = document.getElementById('tv-sub');
+            var pairBtn = document.getElementById('pair-btn');
+            var guardianToggleBtn = document.getElementById('guardian-toggle-btn');
+            var guardianStateEl = document.getElementById('guardian-state-label');
+            var openLauncherBtn = document.getElementById('open-launcher-btn');
+            var snoozeBtn = document.getElementById('snooze-btn');
+            var appGrid = document.getElementById('app-grid');
+            var textForm = document.getElementById('text-form');
+            var textInput = document.getElementById('tv-text-input');
+            var toastTimer = null;
+            var guardianEnabled = true;
+
+            function toast(msg, ms) {
+                clearTimeout(toastTimer);
+                toastEl.textContent = msg;
+                toastEl.classList.add('is-visible');
+                toastTimer = setTimeout(function () {
+                    toastEl.classList.remove('is-visible');
+                }, ms || 2400);
+            }
+
+            async function postJson(url, body) {
+                try {
+                    var res = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(body || {})
+                    });
+                    var data = null;
+                    try {
+                        data = await res.json();
+                    } catch {
+                        data = null;
+                    }
+                    if (!res.ok) {
+                        return { ok: false, error: (data && data.error) || ('HTTP ' + res.status) };
+                    }
+                    return data || { ok: false, error: 'Empty response from server' };
+                } catch {
+                    return { ok: false, error: 'Remote server unreachable' };
+                }
+            }
+
+            function renderGuardian(g) {
+                if (!g) return;
+                guardianEnabled = !!g.enabled;
+                guardianToggleBtn.textContent = guardianEnabled ? 'Auto-Return ON' : 'Paused';
+                guardianToggleBtn.classList.toggle('is-active', guardianEnabled);
+                guardianStateEl.textContent = g.stateLabel || (guardianEnabled ? 'Armed' : 'Paused');
+            }
+
+            async function refreshStatus() {
+                try {
+                    var res = await fetch('/api/status');
+                    var data = await res.json();
+
+                    if (data.info && data.info.modelName) {
+                        tvNameEl.textContent = data.info.modelName;
+                    }
+                    if (data.connected) {
+                        statusDot.className = 'status-dot is-online';
+                        tvSubEl.textContent = data.tvIp + ' · Connected';
+                        pairBtn.textContent = 'Connected';
+                    } else if (data.info && data.info.reachable) {
+                        statusDot.className = 'status-dot is-standby';
+                        tvSubEl.textContent = data.tvIp + (data.hasToken ? ' · Ready' : ' · Tap Pair & Allow on TV');
+                        pairBtn.textContent = data.hasToken ? 'Reconnect' : 'Pair TV';
+                    } else {
+                        statusDot.className = 'status-dot';
+                        tvSubEl.textContent = data.tvIp + ' · Standby / Off';
+                        pairBtn.textContent = 'Connect TV';
+                    }
+
+                    renderGuardian(data.guardian);
+
+                    if (!appGrid.children.length && Array.isArray(data.apps)) {
+                        renderApps(data.apps);
+                    }
+                } catch {
+                    statusDot.className = 'status-dot';
+                    tvSubEl.textContent = 'Remote server unreachable';
+                }
+            }
+
+            function renderApps(apps) {
+                appGrid.innerHTML = '';
+                apps.forEach(function (app) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'app-btn';
+                    btn.style.setProperty('--app-accent', app.accent || '#E8C589');
+                    btn.innerHTML =
+                        '<span class="app-icon">' + (ICONS[app.key] || ICONS.browser) + '</span>' +
+                        '<span class="app-name">' + app.name + '</span>';
+
+                    btn.addEventListener('click', async function () {
+                        btn.classList.add('is-firing');
+                        setTimeout(function () { btn.classList.remove('is-firing'); }, 220);
+                        toast('Opening ' + app.name + '...', 1800);
+                        var out = await postJson('/api/launch', { key: app.key });
+                        if (out.ok) {
+                            toast('Opened ' + app.name, 1600);
+                            setTimeout(refreshStatus, 1000);
+                        } else {
+                            toast(out.error || 'Could not launch ' + app.name, 3800);
+                        }
+                    });
+
+                    appGrid.appendChild(btn);
+                });
+            }
+
+            async function sendKey(keyName) {
+                var out = await postJson('/api/key', { key: keyName });
+                if (!out.ok) {
+                    toast(out.error || 'Command failed', 3200);
+                } else {
+                    refreshStatus();
+                }
+            }
+
+            guardianToggleBtn.addEventListener('click', async function () {
+                var next = !guardianEnabled;
+                var out = await postJson('/api/guardian', { enabled: next });
+                if (out.ok) {
+                    renderGuardian(out.guardian);
+                    toast(next ? 'Auto-Return enabled' : 'Auto-Return paused', 1800);
+                }
+            });
+
+            openLauncherBtn.addEventListener('click', async function () {
+                toast('Opening Quiet Cinema on TV...', 2000);
+                var out = await postJson('/api/open-launcher');
+                if (out.ok) {
+                    toast('Opened Quiet Cinema!', 1800);
+                    setTimeout(refreshStatus, 900);
+                } else {
+                    toast(out.error || 'Failed to open Quiet Cinema', 4200);
+                }
+            });
+
+            snoozeBtn.addEventListener('click', async function () {
+                var out = await postJson('/api/guardian', { snoozeSeconds: 60 });
+                if (out.ok) {
+                    renderGuardian(out.guardian);
+                    toast('Snoozed Auto-Return for 60s', 2000);
+                }
+            });
+
+            document.querySelectorAll('[data-key]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    sendKey(btn.getAttribute('data-key'));
+                });
+            });
+
+            pairBtn.addEventListener('click', async function () {
+                toast('Connecting — press Allow on your TV if prompted...', 4000);
+                var out = await postJson('/api/pair');
+                if (out.ok) {
+                    toast('Paired & connected to TV!', 2200);
+                } else {
+                    toast(out.error || 'Pairing failed', 4200);
+                }
+                refreshStatus();
+            });
+
+            document.getElementById('wake-btn').addEventListener('click', async function () {
+                toast('Sending Wake-on-LAN to TV...', 2200);
+                var out = await postJson('/api/wake');
+                if (!out.ok) toast(out.error || 'Wake failed', 3000);
+                setTimeout(refreshStatus, 2500);
+            });
+
+            document.getElementById('power-btn').addEventListener('click', function () {
+                toast('Toggling TV power...', 1800);
+                sendKey('KEY_POWER');
+            });
+
+            textForm.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                var text = textInput.value.trim();
+                if (!text) return;
+                var out = await postJson('/api/text', { text: text });
+                if (out.ok) {
+                    toast('Sent "' + text + '" to TV', 1800);
+                    textInput.value = '';
+                } else {
+                    toast(out.error || 'Could not send text', 3400);
+                }
+            });
+
+            window.addEventListener('keydown', function (e) {
+                if (document.activeElement === textInput) return;
+                if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+                var map = {
+                    ArrowUp: 'KEY_UP',
+                    ArrowDown: 'KEY_DOWN',
+                    ArrowLeft: 'KEY_LEFT',
+                    ArrowRight: 'KEY_RIGHT',
+                    Enter: 'KEY_ENTER',
+                    Escape: 'KEY_RETURN',
+                    Backspace: 'KEY_RETURN',
+                    ' ': 'KEY_PAUSE',
+                    m: 'KEY_MUTE',
+                    M: 'KEY_MUTE',
+                    '+': 'KEY_VOLUP',
+                    '=': 'KEY_VOLUP',
+                    '-': 'KEY_VOLDOWN'
+                };
+                if (map[e.key]) {
+                    e.preventDefault();
+                    sendKey(map[e.key]);
+                }
+            });
+
+            refreshStatus();
+            setInterval(refreshStatus, 2500);
+        }());
+    </script>
+</body>
+
+</html>

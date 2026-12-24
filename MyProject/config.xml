@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://yourdomain/MyProject" version="2.0.3" viewmodes="maximized">
+   <name>Quiet Cinema</name>
+   <icon src="icon.png"></icon>
+   <content src="index.html"></content>
+   <feature name="http://tizen.org/feature/screen.size.all"></feature>
+   <access origin="*" subdomains="true"></access>
+   <tizen:application id="qyewUk8LBl.MyProject" package="qyewUk8LBl" required_version="6.5"></tizen:application>
+   <tizen:privilege name="http://tizen.org/privilege/internet"></tizen:privilege>
+   <tizen:privilege name="http://developer.samsung.com/privilege/network.public"></tizen:privilege>
+   <tizen:privilege name="http://tizen.org/privilege/application.launch"></tizen:privilege>
+   <tizen:privilege name="http://tizen.org/privilege/application.info"></tizen:privilege>
+   <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"></tizen:privilege>
+   <tizen:privilege name="http://tizen.org/privilege/tv.window"></tizen:privilege>
+   <tizen:privilege name="http://tizen.org/privilege/tv.channel"></tizen:privilege>
+   <tizen:app-control>
+      <tizen:src name="index.html" reload="enable"></tizen:src>
+      <tizen:operation name="http://tizen.org/appcontrol/operation/default"></tizen:operation>
+   </tizen:app-control>
+   <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="enable" encryption="disable" install-location="auto" hwkey-event="enable"></tizen:setting>
+   <tizen:profile name="tizen"></tizen:profile>
+</widget>

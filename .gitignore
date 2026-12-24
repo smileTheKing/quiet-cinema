@@ -1,0 +1,34 @@
+# macOS & OS files
+.DS_Store
+._*
+Thumbs.db
+
+# Private home device registry & local remote state
+home-tvs.json
+tv-remote/token.json
+tv-remote/guardian.json
+
+# Certificates & secrets (never commit)
+*.p12
+*.pem
+*.key
+*.crt
+*.csr
+
+# Build outputs & Tizen dev artifacts
+dist/
+MyProject/Debug/
+MyProject/Release/
+MyProject/Build/
+MyProject/.tizen-rds/
+*.wgt
+
+# Electron installer dependencies & build outputs
+installer-app/node_modules/
+installer-app/release/
+installer-app/assets/
+installer-app/bin/
+
+# Logs
+*.log
+npm-debug.log*

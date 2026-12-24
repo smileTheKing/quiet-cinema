@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Quiet Cinema — A Calm, Ad-Free Home Screen for Samsung TVs</title>
+    <style>
+        :root {
+            --bg: #0A0C0F;
+            --surface: #12161D;
+            --elevated: #1A202B;
+            --border: rgba(255, 255, 255, 0.08);
+            --ink: #F4F6F9;
+            --muted: #8C99AC;
+            --accent: #E8C589;
+            --accent-ink: #130E07;
+            --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+            --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background:
+                radial-gradient(900px 460px at 50% -8%, rgba(232, 197, 137, 0.09), transparent 62%),
+                var(--bg);
+            color: var(--ink);
+            font-family: var(--font-ui);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+        .wrap { max-width: 960px; margin: 0 auto; padding: 56px 24px 80px; }
+        .eyebrow {
+            display: inline-block;
+            font-size: 12px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--accent);
+            font-weight: 600;
+            margin-bottom: 14px;
+        }
+        h1 {
+            font-family: var(--font-display);
+            font-size: clamp(36px, 6vw, 56px);
+            line-height: 1.08;
+            letter-spacing: -0.03em;
+            margin: 0 0 18px;
+            max-width: 16ch;
+        }
+        .lead {
+            font-size: 18px;
+            color: var(--muted);
+            max-width: 56ch;
+            margin: 0 0 32px;
+        }
+        .cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 56px; }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 13px 22px;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: var(--elevated);
+            color: var(--ink);
+            transition: transform 120ms ease, background 150ms ease;
+        }
+        .btn:hover { transform: translateY(-1px); background: #232B3A; }
+        .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+        .btn-primary:hover { background: #f2d39b; }
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin-bottom: 56px;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 22px;
+        }
+        .card h3 {
+            margin: 0 0 8px;
+            font-family: var(--font-display);
+            font-size: 17px;
+            letter-spacing: -0.015em;
+        }
+        .card p { margin: 0; color: var(--muted); font-size: 14px; }
+        .step-kicker { color: var(--accent); font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+        .faq { display: grid; gap: 12px; }
+        .faq details {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px 20px;
+        }
+        .faq summary { font-weight: 600; cursor: pointer; }
+        .faq p { color: var(--muted); margin: 10px 0 0; font-size: 14px; }
+        footer { margin-top: 56px; color: var(--muted); font-size: 13px; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <span class="eyebrow">For Samsung Smart TVs (Tizen 6.5+)</span>
+        <h1>A quiet, ad-free home screen for your TV.</h1>
+        <p class="lead">
+            Quiet Cinema replaces the clutter of Smart Hub with your favorite streaming apps,
+            ambient OLED screensavers, and automatic night dimming. Install on any Samsung TV in your home in two minutes — no coding required.
+        </p>
+
+        <div class="cta-row">
+            <a class="btn btn-primary" id="dl-mac" href="../releases/latest">Download for Mac (.dmg)</a>
+            <a class="btn" id="dl-win" href="../releases/latest">Download for Windows (.exe)</a>
+            <a class="btn" href="../releases/latest">Unsigned .wgt (Advanced)</a>
+        </div>
+
+        <section class="steps" aria-label="How installation works">
+            <div class="card">
+                <div class="step-kicker">Step 1</div>
+                <h3>Open the Installer</h3>
+                <p>Download and double-click Quiet Cinema Installer on your Mac or Windows PC on the same home Wi-Fi as your TV.</p>
+            </div>
+            <div class="card">
+                <div class="step-kicker">Step 2</div>
+                <h3>Enable TV Developer Mode</h3>
+                <p>Follow the on-screen remote guide (press 1-2-3-4-5 in Samsung Apps) and restart your TV.</p>
+            </div>
+            <div class="card">
+                <div class="step-kicker">Step 3</div>
+                <h3>Sign In &amp; Click Install</h3>
+                <p>Sign in once with your Samsung Account and click Install. Quiet Cinema launches automatically on your TV.</p>
+            </div>
+        </section>
+
+        <section class="faq" aria-label="Frequently asked questions">
+            <details open>
+                <summary>Why do I need Developer Mode and a Samsung Account?</summary>
+                <p>Samsung TVs only allow installing third-party home launchers when signed with a free Samsung Account certificate. The installer handles everything automatically behind the scenes — no Tizen Studio needed.</p>
+            </details>
+            <details>
+                <summary>Can I turn Developer Mode off after installing?</summary>
+                <p>Yes! Quiet Cinema stays installed on your TV even after turning Developer Mode back off. You only need Developer Mode on when installing future updates.</p>
+            </details>
+            <details>
+                <summary>Which Samsung TVs are supported?</summary>
+                <p>Samsung Smart TVs running Tizen 6.5 or newer (most 2022–2026 Crystal UHD, QLED, Neo QLED, Mini LED, and OLED models).</p>
+            </details>
+        </section>
+
+        <footer>
+            Quiet Cinema · Open-source Samsung TV launcher
+        </footer>
+    </div>
+
+    <script>
+        if (/Win/i.test(navigator.platform || navigator.userAgent)) {
+            document.getElementById('dl-mac').classList.remove('btn-primary');
+            document.getElementById('dl-win').classList.add('btn-primary');
+        }
+    </script>
+</body>
+</html>

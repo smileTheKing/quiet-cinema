@@ -1,0 +1,120 @@
+name: Release Quiet Cinema
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package-wgt:
+    name: Build Unsigned WGT
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Package Quiet Cinema unsigned .wgt
+        run: node scripts/package-wgt.js
+
+      - name: Upload WGT artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: quiet-cinema-wgt
+          path: dist/*
+
+  build-installer:
+    name: Build Desktop Installer (${{ matrix.os }})
+    needs: package-wgt
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: mac
+          - os: windows-latest
+            platform: win
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download unsigned .wgt into installer-app/assets
+        uses: actions/download-artifact@v4
+        with:
+          name: quiet-cinema-wgt
+          path: installer-app/assets
+
+      - name: Fetch official Samsung Tizen SDB binary
+        shell: bash
+        run: |
+          mkdir -p installer-app/bin
+          if [[ "${{ matrix.platform }}" == "mac" ]]; then
+            SDB_URL="$(curl -fsSL https://download.tizen.org/sdk/tizenstudio/official/binary/ | grep -oE 'sdb_[0-9.]+_macos-64\.zip' | sort -V | tail -n 1 || true)"
+            if [[ -n "${SDB_URL}" ]]; then
+              curl -fsSL "https://download.tizen.org/sdk/tizenstudio/official/binary/${SDB_URL}" -o /tmp/sdb.zip
+              unzip -o /tmp/sdb.zip -d /tmp/sdb_extract >/dev/null
+              SDB_FOUND="$(find /tmp/sdb_extract -name sdb -type f | head -n 1 || true)"
+              if [[ -n "${SDB_FOUND}" ]]; then
+                cp "${SDB_FOUND}" installer-app/bin/sdb
+                chmod +x installer-app/bin/sdb
+              fi
+            fi
+          else
+            SDB_URL="$(curl -fsSL https://download.tizen.org/sdk/tizenstudio/official/binary/ | grep -oE 'sdb_[0-9.]+_windows-64\.zip' | sort -V | tail -n 1 || true)"
+            if [[ -n "${SDB_URL}" ]]; then
+              curl -fsSL "https://download.tizen.org/sdk/tizenstudio/official/binary/${SDB_URL}" -o /tmp/sdb.zip
+              unzip -o /tmp/sdb.zip -d /tmp/sdb_extract >/dev/null
+              SDB_FOUND="$(find /tmp/sdb_extract -name 'sdb.exe' -type f | head -n 1 || true)"
+              if [[ -n "${SDB_FOUND}" ]]; then
+                cp "${SDB_FOUND}" installer-app/bin/sdb.exe
+              fi
+            fi
+          fi
+          ls -la installer-app/bin
+
+      - name: Install desktop app dependencies
+        working-directory: installer-app
+        run: npm install
+
+      - name: Build installer package
+        working-directory: installer-app
+        run: npm run build:${{ matrix.platform }}
+
+      - name: Upload desktop installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.platform }}
+          path: |
+            installer-app/release/*.dmg
+            installer-app/release/*.zip
+            installer-app/release/*.exe
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [package-wgt, build-installer]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-artifacts/quiet-cinema-wgt/*
+            release-artifacts/installer-mac/*
+            release-artifacts/installer-win/*
