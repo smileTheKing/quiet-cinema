@@ -29,18 +29,10 @@ jobs:
           name: quiet-cinema-wgt
           path: dist/*
 
-  build-installer:
-    name: Build Desktop Installer (${{ matrix.os }})
+  build-win:
+    name: Build Windows Installer
     needs: package-wgt
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-latest
-            platform: mac
-          - os: windows-latest
-            platform: win
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -55,40 +47,78 @@ jobs:
           path: installer-app/assets
 
       - name: Fetch official Samsung Tizen SDB binary
-        run: node scripts/fetch-sdb.js ${{ matrix.platform }}
+        run: node scripts/fetch-sdb.js win
 
       - name: Install desktop app dependencies
         working-directory: installer-app
         run: npm install
 
-      - name: Build installer package
+      - name: Build Windows installer (.exe)
         working-directory: installer-app
-        run: npm run build:${{ matrix.platform }}
+        run: npm run build:win
 
-      - name: Upload desktop installer artifacts
+      - name: Upload Windows installer artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: installer-${{ matrix.platform }}
+          name: installer-win
+          path: installer-app/release/*.exe
+
+  build-mac:
+    name: Build macOS Installer
+    needs: package-wgt
+    runs-on: macos-15-intel
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download unsigned .wgt into installer-app/assets
+        uses: actions/download-artifact@v4
+        with:
+          name: quiet-cinema-wgt
+          path: installer-app/assets
+
+      - name: Fetch official Samsung Tizen SDB binary
+        run: node scripts/fetch-sdb.js mac
+
+      - name: Install desktop app dependencies
+        working-directory: installer-app
+        run: npm install
+
+      - name: Build macOS installer (.dmg & .zip)
+        working-directory: installer-app
+        run: npm run build:mac
+
+      - name: Upload macOS installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-mac
           path: |
             installer-app/release/*.dmg
             installer-app/release/*.zip
-            installer-app/release/*.exe
 
   publish-release:
     name: Publish GitHub Release
-    needs: [package-wgt, build-installer]
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [package-wgt, build-win, build-mac]
+    if: always() && needs.package-wgt.result == 'success' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - name: Download all artifacts
+      - name: Download available build artifacts
         uses: actions/download-artifact@v4
         with:
           path: release-artifacts
+
+      - name: List artifacts to publish
+        run: find release-artifacts -maxdepth 3 -type f
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
+          fail_on_unmatched_files: false
           files: |
             release-artifacts/quiet-cinema-wgt/*
             release-artifacts/installer-mac/*
