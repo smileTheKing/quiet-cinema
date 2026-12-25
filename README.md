@@ -13,7 +13,28 @@
 
 [Download Latest Release](https://github.com/smileTheKing/quiet-cinema/releases/latest) · [Website](https://smiletheking.github.io/quiet-cinema/) · [Home Multi-TV Guide](HOME_DEPLOY.md)
 
+<br />
+
+<img src="docs/screenshots/tv-home.png" alt="Quiet Cinema TV Home Screen" width="100%" />
+
 </div>
+
+---
+
+## 🖼️ More Views
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/tv-ambient.png" alt="Quiet Cinema Aurora Ambient Screensaver" width="100%" /><br />
+      <sub><strong>Ambient Screensavers</strong> — OLED-safe Aurora, Fireplace, Word Clock, Flip Clock &amp; more</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/tv-customize.png" alt="Quiet Cinema Customize & App Rail" width="100%" /><br />
+      <sub><strong>Customize &amp; Bloat Filter</strong> — Reorder tiles, scan TV apps, hide bloatware &amp; tune night dimming</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 

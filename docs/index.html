@@ -354,6 +354,109 @@
             color: var(--ink-muted);
         }
 
+        /* TV App Screenshot Showcase */
+        .tv-showcase {
+            padding: 20px 0 64px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .tv-showcase-head {
+            text-align: center;
+            max-width: 58ch;
+        }
+
+        .tv-showcase-tabs {
+            display: inline-flex;
+            padding: 4px;
+            border-radius: 999px;
+            background: #E8E9EE;
+            border: 1px solid var(--border);
+            gap: 4px;
+        }
+
+        .tv-tab {
+            border: none;
+            background: transparent;
+            color: var(--ink-secondary);
+            font: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            padding: 7px 16px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease;
+        }
+
+        .tv-tab:hover { color: var(--ink-primary); }
+
+        .tv-tab.is-active {
+            background: #FFFFFF;
+            color: var(--ink-primary);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        }
+
+        .tv-hardware {
+            width: 100%;
+            max-width: 960px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .tv-bezel {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            padding: 10px;
+            border-radius: 18px;
+            background: linear-gradient(180deg, #25282E 0%, #111317 100%);
+            box-shadow:
+                0 34px 80px rgba(15, 20, 30, 0.24),
+                0 8px 24px rgba(15, 20, 30, 0.12),
+                inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            position: relative;
+        }
+
+        .tv-screen {
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #06080C;
+            position: relative;
+        }
+
+        .tv-screen img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: opacity 220ms ease;
+        }
+
+        .tv-stand-neck {
+            width: 110px;
+            height: 22px;
+            background: linear-gradient(180deg, #2B2F36 0%, #8C929C 55%, #C8CDD5 100%);
+        }
+
+        .tv-stand-base {
+            width: 260px;
+            height: 9px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #DCE0E6 0%, #AEB4BE 100%);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+        }
+
+        .tv-caption {
+            font-size: 13.5px;
+            color: var(--ink-secondary);
+            text-align: center;
+            margin: 4px 0 0;
+        }
+
         /* Section Headings */
         .section {
             padding: 56px 0;
@@ -529,6 +632,7 @@
                 <span>Quiet Cinema</span>
             </a>
             <div class="nav-links">
+                <a class="hide-mobile" href="#preview">Preview</a>
                 <a class="hide-mobile" href="#features">Features</a>
                 <a class="hide-mobile" href="#how-it-works">How It Works</a>
                 <a class="hide-mobile" href="#faq">FAQ</a>
@@ -587,6 +691,34 @@
                     <button class="btn btn-primary btn-sm" id="preview-next-btn" type="button">Next Step →</button>
                 </div>
             </div>
+        </section>
+
+        <!-- Live TV App Screenshot Showcase -->
+        <section class="tv-showcase" id="preview" aria-label="Quiet Cinema on TV">
+            <div class="tv-showcase-head">
+                <div class="section-kicker">On Your TV</div>
+                <h2 class="section-title">Calm, fast, and built for the big screen.</h2>
+            </div>
+
+            <div class="tv-showcase-tabs" role="tablist" aria-label="TV screen views">
+                <button class="tv-tab is-active" role="tab" aria-selected="true" data-tv-view="home">Home Screen</button>
+                <button class="tv-tab" role="tab" aria-selected="false" data-tv-view="ambient">Ambient Screensaver</button>
+                <button class="tv-tab" role="tab" aria-selected="false" data-tv-view="customize">Customize &amp; Apps</button>
+            </div>
+
+            <div class="tv-hardware">
+                <div class="tv-bezel">
+                    <div class="tv-screen">
+                        <img id="tv-showcase-img" src="screenshots/tv-home.png" alt="Quiet Cinema TV Home Screen" />
+                    </div>
+                </div>
+                <div class="tv-stand-neck" aria-hidden="true"></div>
+                <div class="tv-stand-base" aria-hidden="true"></div>
+            </div>
+
+            <p class="tv-caption" id="tv-showcase-caption">
+                Clean app rail with ambient color wash, live weather, clock, and zero sponsored rows.
+            </p>
         </section>
 
         <!-- Features -->
@@ -786,6 +918,47 @@
                 renderSlide((idx + 1) % slides.length);
             });
             renderSlide(0);
+
+            var tvViews = {
+                home: {
+                    src: 'screenshots/tv-home.png',
+                    alt: 'Quiet Cinema TV Home Screen',
+                    caption: 'Clean app rail with ambient color wash, live weather, clock, and zero sponsored rows.'
+                },
+                ambient: {
+                    src: 'screenshots/tv-ambient.png',
+                    alt: 'Quiet Cinema Aurora Ambient Screensaver',
+                    caption: 'OLED-safe drifting clock and 8 ambient screensavers including Aurora, Fireplace, and Word Clock.'
+                },
+                customize: {
+                    src: 'screenshots/tv-customize.png',
+                    alt: 'Quiet Cinema Customize Overlay',
+                    caption: 'Reorder apps, scan installed TV apps, filter Samsung bloatware, and tune night dimming.'
+                }
+            };
+
+            var tvImg = document.getElementById('tv-showcase-img');
+            var tvCap = document.getElementById('tv-showcase-caption');
+            var tvTabs = document.querySelectorAll('.tv-tab');
+            tvTabs.forEach(function (tab) {
+                tab.addEventListener('click', function () {
+                    var key = tab.getAttribute('data-tv-view');
+                    var v = tvViews[key];
+                    if (!v) return;
+                    tvTabs.forEach(function (t) {
+                        var active = t === tab;
+                        t.classList.toggle('is-active', active);
+                        t.setAttribute('aria-selected', active ? 'true' : 'false');
+                    });
+                    tvImg.style.opacity = '0.35';
+                    setTimeout(function () {
+                        tvImg.src = v.src;
+                        tvImg.alt = v.alt;
+                        tvCap.textContent = v.caption;
+                        tvImg.style.opacity = '1';
+                    }, 120);
+                });
+            });
         })();
     </script>
 </body>
