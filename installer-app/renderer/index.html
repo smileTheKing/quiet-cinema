@@ -670,10 +670,21 @@
             box.classList.toggle('is-visible', Boolean(msg));
         }
 
+        const DOWNLOAD_ICON_SVG =
+            '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>' +
+            '<polyline points="7 10 12 15 17 10"></polyline>' +
+            '<line x1="12" y1="15" x2="12" y2="3"></line></svg>';
+
+        const CHECK_ICON_SVG =
+            '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+            '<polyline points="20 6 9 17 4 12"></polyline></svg>';
+
         function syncFooter() {
             const dev = getSelectedDevice();
             el.backBtn.style.display = state.step > 1 ? 'inline-flex' : 'none';
             el.backBtn.disabled = state.busy;
+            el.backBtn.textContent = (state.step === 4 && state.installed) ? 'Install on Another TV' : 'Back';
 
             if (state.step === 1) {
                 el.primaryBtn.textContent = 'Find My TV';
@@ -687,8 +698,8 @@
             } else if (state.step === 4) {
                 el.primaryBtn.textContent = state.busy
                     ? 'Installing…'
-                    : (state.installed ? 'Install Again' : 'Install Quiet Cinema');
-                el.primaryBtn.disabled = state.busy || !state.selectedIp;
+                    : (state.installed ? 'Done' : 'Install Quiet Cinema');
+                el.primaryBtn.disabled = state.busy || (!state.installed && !state.selectedIp);
             }
         }
 
@@ -765,6 +776,7 @@
             el.installTitle.textContent = dev ? `Install on ${dev.alias}` : 'Install Quiet Cinema';
             el.installSubtitle.textContent = 'Everything is ready. Click Install Quiet Cinema below.';
             el.installHeroIcon.classList.remove('is-success');
+            el.installHeroIcon.innerHTML = DOWNLOAD_ICON_SVG;
             el.progressFill.classList.remove('is-done');
             el.progressFill.style.width = '0%';
             el.progressStatus.textContent = 'Ready to install';
@@ -831,6 +843,10 @@
                 return;
             }
             if (state.step === 4) {
+                if (state.installed) {
+                    window.quietCinema.quitApp();
+                    return;
+                }
                 if (!state.selectedIp) return;
                 showError('step4-error', '');
                 el.successCard.classList.remove('is-visible');
@@ -849,6 +865,7 @@
                     el.progressFill.style.width = '100%';
                     el.progressFill.classList.add('is-done');
                     el.installHeroIcon.classList.add('is-success');
+                    el.installHeroIcon.innerHTML = CHECK_ICON_SVG;
                     el.installTitle.textContent = 'Installation Complete';
                     el.installSubtitle.textContent = `Quiet Cinema v${res.result.version} is now running on your TV.`;
                     el.progressStatus.textContent = 'Done';
@@ -870,7 +887,14 @@
         });
 
         el.backBtn.addEventListener('click', () => {
-            if (state.step > 1 && !state.busy) setStep(state.step - 1);
+            if (state.busy) return;
+            if (state.step === 4 && state.installed) {
+                state.installed = false;
+                setStep(2);
+                scanTvs();
+                return;
+            }
+            if (state.step > 1) setStep(state.step - 1);
         });
         el.primaryBtn.addEventListener('click', handlePrimaryAction);
 

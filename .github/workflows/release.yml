@@ -55,32 +55,7 @@ jobs:
           path: installer-app/assets
 
       - name: Fetch official Samsung Tizen SDB binary
-        shell: bash
-        run: |
-          mkdir -p installer-app/bin
-          if [[ "${{ matrix.platform }}" == "mac" ]]; then
-            SDB_URL="$(curl -fsSL https://download.tizen.org/sdk/tizenstudio/official/binary/ | grep -oE 'sdb_[0-9.]+_macos-64\.zip' | sort -V | tail -n 1 || true)"
-            if [[ -n "${SDB_URL}" ]]; then
-              curl -fsSL "https://download.tizen.org/sdk/tizenstudio/official/binary/${SDB_URL}" -o /tmp/sdb.zip
-              unzip -o /tmp/sdb.zip -d /tmp/sdb_extract >/dev/null
-              SDB_FOUND="$(find /tmp/sdb_extract -name sdb -type f | head -n 1 || true)"
-              if [[ -n "${SDB_FOUND}" ]]; then
-                cp "${SDB_FOUND}" installer-app/bin/sdb
-                chmod +x installer-app/bin/sdb
-              fi
-            fi
-          else
-            SDB_URL="$(curl -fsSL https://download.tizen.org/sdk/tizenstudio/official/binary/ | grep -oE 'sdb_[0-9.]+_windows-64\.zip' | sort -V | tail -n 1 || true)"
-            if [[ -n "${SDB_URL}" ]]; then
-              curl -fsSL "https://download.tizen.org/sdk/tizenstudio/official/binary/${SDB_URL}" -o /tmp/sdb.zip
-              unzip -o /tmp/sdb.zip -d /tmp/sdb_extract >/dev/null
-              SDB_FOUND="$(find /tmp/sdb_extract -name 'sdb.exe' -type f | head -n 1 || true)"
-              if [[ -n "${SDB_FOUND}" ]]; then
-                cp "${SDB_FOUND}" installer-app/bin/sdb.exe
-              fi
-            fi
-          fi
-          ls -la installer-app/bin
+        run: node scripts/fetch-sdb.js ${{ matrix.platform }}
 
       - name: Install desktop app dependencies
         working-directory: installer-app

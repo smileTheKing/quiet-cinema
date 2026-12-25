@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('quietCinema', {
     installTv: (ip) => ipcRenderer.invoke('tv:install', ip),
     launchTv: (ip) => ipcRenderer.invoke('tv:launch', ip),
     openExternal: (url) => ipcRenderer.invoke('app:open-external', url),
+    quitApp: () => ipcRenderer.invoke('app:quit'),
     onProgress: (cb) => {
         const listener = (_event, payload) => cb(payload);
         ipcRenderer.on('install:progress', listener);
