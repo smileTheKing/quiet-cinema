@@ -8,10 +8,10 @@
 
 const fs = require('fs');
 const path = require('path');
-const { readZipEntries } = require('../installer-app/lib/wgt-signer');
+const { readZipEntries } = require('../installer/lib/wgt-signer');
 
 const BASE_URL = 'https://download.tizen.org/sdk/tizenstudio/official/binary/';
-const BIN_DIR = path.resolve(__dirname, '..', 'installer-app', 'bin');
+const BIN_DIR = path.resolve(__dirname, '..', 'installer', 'bin');
 
 async function main() {
     const platform = process.argv[2] || (process.platform === 'win32' ? 'win' : 'mac');

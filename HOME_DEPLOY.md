@@ -23,7 +23,7 @@ The wizard will:
 1. Auto-discover all Samsung Tizen TVs on your home Wi-Fi (plus any TVs you saved earlier in `home-tvs.json`).
 2. Check each TV's **Developer Mode** and **Host PC IP** against your Mac's current LAN IP.
 3. Connect over SDB and read each TV's real **Tizen DUID**.
-4. Build and sign `MyProject/Debug/MyProject.wgt` **once per signing profile**, then install and launch Quiet Cinema on every TV you selected.
+4. Build and sign `tv-app/Debug/MyProject.wgt` **once per signing profile**, then install and launch Quiet Cinema on every TV you selected.
 
 ---
 

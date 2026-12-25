@@ -17,17 +17,17 @@ tv-remote/guardian.json
 
 # Build outputs & Tizen dev artifacts
 dist/
-MyProject/Debug/
-MyProject/Release/
-MyProject/Build/
-MyProject/.tizen-rds/
+tv-app/Debug/
+tv-app/Release/
+tv-app/Build/
+tv-app/.tizen-rds/
 *.wgt
 
 # Electron installer dependencies & build outputs
-installer-app/node_modules/
-installer-app/release/
-installer-app/assets/
-installer-app/bin/
+installer/node_modules/
+installer/release/
+installer/assets/
+installer/bin/
 
 # Logs
 *.log

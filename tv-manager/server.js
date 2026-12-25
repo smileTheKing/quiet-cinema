@@ -19,7 +19,7 @@ const dgram = require('dgram');
 const { execFile, spawn } = require('child_process');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
-const PROJECT_DIR = path.join(ROOT_DIR, 'MyProject');
+const PROJECT_DIR = path.join(ROOT_DIR, 'tv-app');
 const CONFIG_XML_PATH = path.join(PROJECT_DIR, 'config.xml');
 const WGT_PATH = path.join(PROJECT_DIR, 'Debug', 'MyProject.wgt');
 const REGISTRY_PATH = path.join(ROOT_DIR, 'home-tvs.json');

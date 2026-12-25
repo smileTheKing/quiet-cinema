@@ -15,7 +15,7 @@ APP_ID="qyewUk8LBl.MyProject"
 SIGN_PROFILE="${SIGN_PROFILE:-cleanframe}"
 
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
-PROJECT_DIR="${ROOT_DIR}/MyProject"
+PROJECT_DIR="${ROOT_DIR}/tv-app"
 WGT_PATH="${PROJECT_DIR}/Debug/MyProject.wgt"
 REMOTE_DIR="/home/owner/share/tmp/sdk_tools"
 REMOTE_WGT="${REMOTE_DIR}/MyProject.wgt"

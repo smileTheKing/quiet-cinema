@@ -4,7 +4,7 @@
 /**
  * Quiet Cinema — Zero-Dependency Unsigned WGT Packager
  *
- * Reads MyProject/config.xml and MyProject/tizen_web_project.yaml,
+ * Reads tv-app/config.xml and tv-app/tizen_web_project.yaml,
  * packages only clean app assets into a valid ZIP-format .wgt archive
  * (dist/QuietCinema-v<version>-unsigned.wgt) plus dist/release.json.
  *
@@ -17,7 +17,7 @@ const zlib = require('zlib');
 const crypto = require('crypto');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
-const PROJECT_DIR = path.join(ROOT_DIR, 'MyProject');
+const PROJECT_DIR = path.join(ROOT_DIR, 'tv-app');
 const CONFIG_XML_PATH = path.join(PROJECT_DIR, 'config.xml');
 const YAML_PATH = path.join(PROJECT_DIR, 'tizen_web_project.yaml');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');

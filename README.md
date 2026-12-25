@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="installer-app/build/icon.png" alt="Quiet Cinema" width="112" height="112" />
+<img src="installer/build/icon.png" alt="Quiet Cinema" width="112" height="112" />
 
 # Quiet Cinema
 
@@ -75,8 +75,8 @@ Grab the latest installer from [**GitHub Releases**](https://github.com/smileThe
 
 ### Repository Layout
 ```text
-├── MyProject/                 # Quiet Cinema Samsung Tizen TV web app
-├── installer-app/             # Consumer Electron desktop installer (Mac & Windows)
+├── tv-app/                    # Quiet Cinema Samsung Tizen TV web app
+├── installer/                 # Consumer Electron desktop installer (Mac & Windows)
 │   ├── lib/wgt-signer.js      # Pure-Node W3C XMLDSig RSA-SHA512 .wgt signer
 │   ├── lib/samsung-cert.js    # Samsung Account OAuth + VD CA certificate provisioning
 │   ├── lib/tv-engine.js       # LAN TV discovery, SDB inspection & install pipeline
@@ -95,7 +95,7 @@ Grab the latest installer from [**GitHub Releases**](https://github.com/smileThe
 node scripts/package-wgt.js
 
 # 2. Run the desktop installer in dev mode
-cd installer-app
+cd installer
 npm install
 npm run prepare-assets
 npm start
